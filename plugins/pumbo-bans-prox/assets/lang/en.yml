@@ -139,17 +139,23 @@ error-limit: You can give a {kind} of at most {limit}.
 error-busy: PumboBans is busy, please try again.
 
 # --- Lists and lookups -------------------------------------------------------------
-history-header: Punishments of {target} ({count}, page {page}/{pages})
+history-header: "Punishments of {target}: {count}"
 history-line: "&8#{id} &7{kind} &8· &e&o{reason}&8 · &7{date} {status}"
 history-empty: "{target} has no punishments."
-staffhistory-header: Punishments given by {target} ({count}, page {page}/{pages})
+staffhistory-header: "Punishments given by {target}: {count}"
 status-active: "&c(active, {remaining} left)"
 status-active-permanent: "&c(active, permanent)"
 status-expired: "&8(expired)"
 status-revoked: "&a(lifted by {by})"
 status-done: ""
-banlist-header: Active bans ({count}, page {page}/{pages})
-mutelist-header: Active mutes ({count}, page {page}/{pages})
+# The state of a punishment in a list: time left, ended, lifted, how long ago.
+state-left: "{0} left"
+state-permanent: permanent
+state-ended: ended
+state-lifted: "lifted by {0}"
+state-ago: "{0} ago"
+banlist-header: "Active bans: {count}"
+mutelist-header: "Active mutes: {count}"
 warns-header: "Active warnings of {target}: {count}"
 list-line: "&8#{id} &c&o{target}&8 · &e&o{reason}&8 · &a&o{remaining}"
 list-empty: Nothing to show.
@@ -159,7 +165,7 @@ check-ban: "&c&o{target}&r is banned, time left: &a&o{remaining}&r. Reason: &e&o
 check-mute: "&c&o{target}&r is muted, time left: &a&o{remaining}&r. Reason: &e&o{reason}&r (#{id})"
 check-warns: "{target}: active warnings: {count}"
 check-clean: "{target} has no active ban or mute."
-alts-header: "Accounts that share an address with {target}:"
+alts-header: "Accounts sharing an address with {target}: {count}"
 alts-line: "&f{name} &8({address}) {status}"
 alts-banned: "&c[banned]"
 alts-muted: "&e[muted]"

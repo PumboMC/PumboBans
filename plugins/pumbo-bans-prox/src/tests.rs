@@ -359,7 +359,7 @@ fn history_of_500_punishments_is_fast() {
     let t = Instant::now();
     run(&p, Some(a), "history", &["Steve"]);
     let took = t.elapsed();
-    assert!(messages(a).last().unwrap().contains("Punishments of Steve (500, page 1/63)"), "{:?}", messages(a));
+    assert!(messages(a).last().unwrap().contains("Punishments of Steve: 500"), "{:?}", messages(a));
     assert!(took.as_millis() < 50, "{took:?}");
     // The proxy refuses texts over 32 KiB ("(invalid text)").
     run(&p, Some(a), "help", &[]);

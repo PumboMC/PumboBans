@@ -28,6 +28,7 @@ pub mod model;
 pub mod net;
 pub mod render;
 pub mod store;
+pub mod views;
 
 pub use config::BansCfg;
 pub use engine::Engine;

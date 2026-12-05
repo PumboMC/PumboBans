@@ -9,6 +9,7 @@ All notable changes to PumboBans, one section per release. The format follows [K
 - New chat look, the same as PumboPerms in PumboBans' own colours: replies and staff notifications start with `[PB]`, and the help is one panel per page: punishments on the first, looking up and administration on the second. A command word has the colour of its punishment, and a click types the short command (`/ban `).
 - A punishment line for staff starts with a strip in the colour of the punishment: `▌ Admin banned Steve for 7 days · griefing · #42`. Only lifting is green; a click shows the punishment and the tooltip has its details.
 - A punished player sees short lines that start with a dot in the colour of the punishment (or the server's own `prefix`, empty by default); a warning shows the active warnings as squares up to the next step. The ban screen has the colours of PumboBans.
+- History, active bans and mutes, warnings, staff history and accounts on one address are tables: the strip, number, kind, reason and state stand in columns, a punishment in force is white with its state in its colour, past ones are grey, and a click on a row shows the punishment. The pages are in the bottom bar.
 
 ## [0.1.4-beta] - 2026-11-11
 

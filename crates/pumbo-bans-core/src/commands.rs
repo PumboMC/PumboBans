@@ -12,9 +12,9 @@ use std::net::IpAddr;
 use pumbo_common::command::{Commands, Dispatch, Sub, permission};
 use pumbo_common::id::{Uuid, is_java_name, name_key, parse_ip};
 use pumbo_common::lang::Lang;
-use pumbo_common::rich::{Click, Line, Segment, Text};
+use pumbo_common::rich::Text;
 use pumbo_common::style::{self, Tone};
-use pumbo_common::text::{Args, Style};
+use pumbo_common::text::Args;
 use pumbo_common::time::Term;
 
 use crate::ID;
@@ -24,6 +24,7 @@ use crate::engine::{Engine, PunishError, PunishRequest, Punished, Resolved, Revo
 use crate::model::{Actor, Kind, Punishment};
 use crate::net;
 use crate::render::{self, CONSOLE};
+use crate::views;
 
 /// What a subcommand does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -657,80 +658,34 @@ impl Cmd<'_, '_> {
             self.error("error-db", Args::new());
             return;
         };
-        let page_cmd = format!("/{} history {token}", main_command());
-        let keys = ListKeys { header: "history-header", line: "history-line", empty: "history-empty" };
-        self.show_list(&list, args.get(1), keys, &label, &page_cmd);
+        let command = format!("{} {token}", self.engine.look.command("history"));
+        let what = views::List { title: "history-header", target: &label, command, by_name: false };
+        self.show_list(&list, args.get(1), &what);
     }
 
-    /// A header, one line per punishment (click: details) and page arrows.
-    fn show_list(&mut self, list: &[Punishment], page: Option<&String>, keys: ListKeys, label: &str, page_cmd: &str) {
-        if list.is_empty() {
-            self.say(Tone::Info, keys.empty, Args::new().with("target", style::value(label)));
-            return;
-        }
-        let size = self.page_size();
-        let pages = list.len().div_ceil(size).max(1);
-        let page = page.and_then(|p| p.parse::<usize>().ok()).unwrap_or(1).clamp(1, pages);
-        let args = Args::new()
-            .with("target", style::value(label))
-            .with("count", style::value(style::number(self.lang, list.len() as u64)))
-            .with("page", page)
-            .with("pages", pages);
-        let mut text = style::info(self.lang, keys.header, &args);
-        let main = main_command();
-        for p in list.iter().skip((page - 1) * size).take(size) {
-            let info = render::line(self.lang, &self.engine.cfg, "info-line", p, self.ctx.now);
-            let line = render::line(self.lang, &self.engine.cfg, keys.line, p, self.ctx.now)
-                .on_click(Click::Suggest(format!("/{main} info #{}", p.id)))
-                .on_hover(Text::from(info));
-            text.push(line);
-        }
-        if pages > 1 {
-            text.push(self.arrows(page, pages, page_cmd));
-        }
+    /// A list of punishments as a table panel, a page of `commands.page-size`.
+    fn show_list(&mut self, list: &[Punishment], page: Option<&String>, what: &views::List<'_>) {
+        let page = page.and_then(|p| p.parse::<usize>().ok()).unwrap_or(1);
+        let text = views::list_view(&self.engine.look, self.lang, list, what, self.page_size(), page, self.ctx.now);
         self.fx.reply(text);
-    }
-
-    /// `◀ 2/5 ▶`; the arrows run the previous and next page.
-    fn arrows(&self, page: usize, pages: usize, page_cmd: &str) -> Line {
-        let arrow = |symbol: &str, enabled: bool, target: usize, hover: &str| {
-            let seg = if enabled {
-                Segment::new(symbol, Style::colored(style::BRAND).bolded())
-            } else {
-                Segment::colored(symbol, style::MUTED)
-            };
-            if enabled {
-                seg.on_click(Click::Run(format!("{page_cmd} {target}")))
-                    .on_hover(Text::parse_with(&self.lang.get(hover), Style::colored(style::INFO)))
-            } else {
-                seg
-            }
-        };
-        Line::new()
-            .with(arrow("◀", page > 1, page.saturating_sub(1), "list-previous"))
-            .with(Segment::colored(format!(" {page}/{pages} "), style::INFO))
-            .with(arrow("▶", page < pages, page + 1, "list-next"))
     }
 
     fn warns(&mut self, args: &[String]) {
         let Some(token) = args.first() else { return };
         let Some(target) = self.resolve_player(token, true) else { return };
         let list = self.engine.active_warns_for(&target, self.ctx.now);
-        let args = Args::new().with("target", style::value(target.label())).with("count", style::value(list.len()));
-        let mut text = style::info(self.lang, "warns-header", &args);
-        for p in &list {
-            text.push(render::line(self.lang, &self.engine.cfg, "history-line", p, self.ctx.now));
-        }
+        let label = target.label();
+        let what = views::List { title: "warns-header", target: &label, command: String::new(), by_name: false };
+        let text = views::list_view(&self.engine.look, self.lang, &list, &what, usize::MAX, 1, self.ctx.now);
         self.fx.reply(text);
     }
 
     fn list(&mut self, kind: Kind, args: &[String]) {
         let list = self.engine.active_list(kind, self.ctx.now);
-        let (header, sub) =
+        let (title, sub) =
             if kind == Kind::Ban { ("banlist-header", "banlist") } else { ("mutelist-header", "mutelist") };
-        let page_cmd = format!("/{} {sub}", main_command());
-        let keys = ListKeys { header, line: "list-line", empty: "list-empty" };
-        self.show_list(&list, args.first(), keys, "", &page_cmd);
+        let what = views::List { title, target: "", command: self.engine.look.command(sub), by_name: true };
+        self.show_list(&list, args.first(), &what);
     }
 
     fn check(&mut self, args: &[String]) {
@@ -784,31 +739,8 @@ impl Cmd<'_, '_> {
             self.error("error-db", Args::new());
             return;
         };
-        if alts.is_empty() {
-            self.say(Tone::Info, "alts-none", Args::new().with("target", style::value(&name)));
-            return;
-        }
         let view_ips = self.ctx.sender.has_action("viewips");
-        let mut text = style::info(self.lang, "alts-header", &Args::new().with("target", style::value(&name)));
-        let main = main_command();
-        for a in alts {
-            let mut status = Vec::new();
-            if a.banned {
-                status.push(self.lang.get("alts-banned"));
-            }
-            if a.muted {
-                status.push(self.lang.get("alts-muted"));
-            }
-            let address = if view_ips { a.address.to_string() } else { mask_ip(a.address) };
-            let args = Args::new()
-                .with("name", pumbo_common::text::escape(&a.name))
-                .with("address", address)
-                .with("status", status.join(" "));
-            let line = Line::parse(&self.lang.format("alts-line", &args))
-                .on_click(Click::Suggest(format!("/{main} history {}", a.name)));
-            text.push(line);
-        }
-        self.fx.reply(text);
+        self.fx.reply(views::alts(&self.engine.look, self.lang, &name, &alts, view_ips));
     }
 
     fn staff_history(&mut self, args: &[String]) {
@@ -828,9 +760,9 @@ impl Cmd<'_, '_> {
             return;
         };
         let label = render::actor_name(self.lang, &actor);
-        let page_cmd = format!("/{} staffhistory {token}", main_command());
-        let keys = ListKeys { header: "staffhistory-header", line: "history-line", empty: "history-empty" };
-        self.show_list(&list, args.get(1), keys, &label, &page_cmd);
+        let command = format!("{} {token}", self.engine.look.command("staffhistory"));
+        let what = views::List { title: "staffhistory-header", target: &label, command, by_name: true };
+        self.show_list(&list, args.get(1), &what);
     }
 
     fn info(&mut self, args: &[String]) {
@@ -862,13 +794,6 @@ impl Cmd<'_, '_> {
             Err(_) => self.error("error-db", Args::new()),
         }
     }
-}
-
-/// Message keys of one list.
-struct ListKeys {
-    header: &'static str,
-    line: &'static str,
-    empty: &'static str,
 }
 
 /// The reply to a refused punishment.
@@ -1165,7 +1090,7 @@ mod tests {
         assert_eq!(text(&fx), "[PB] ▌ Admin unbanned Steve · #1");
         let fx = exec(&mut e, &admin(), &[], "history Steve", T0 + 6);
         let t = text(&fx);
-        assert!(t.contains("Punishments of Steve (1, page 1/1)") && t.contains("lifted by Admin"), "{t}");
+        assert!(t.contains("Punishments of Steve: 1") && t.contains("lifted by Admin"), "{t}");
     }
 
     #[test]
@@ -1294,18 +1219,19 @@ mod tests {
         e.record_login(Uuid(2), "Alex", parse_ip("8.8.8.8"), T0).unwrap();
         exec(&mut e, &admin(), &[], "ban Alex hacking", T0);
         let fx = exec(&mut e, &admin(), &[], "banlist", T0);
-        assert!(text(&fx).contains("Active bans (1, page 1/1)"), "{}", text(&fx));
+        assert!(text(&fx).contains("Active bans: 1"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "mutelist", T0);
-        assert!(text(&fx).contains("Nothing to show"));
+        assert!(text(&fx).contains("Active mutes: 0") && text(&fx).contains("  none"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "alts Steve", T0);
-        assert!(text(&fx).contains("Alex (8.8.8.8) [banned]"), "{}", text(&fx));
+        let t = text(&fx);
+        assert!(t.contains("▌ Alex") && t.contains("8.8.8.8") && t.contains("banned"), "{t}");
         let limited = Sender::player(Uuid(50), "Helper", [permission(ID, "alts")].into_iter().collect(), None);
         let fx = exec(&mut e, &limited, &[], "alts Steve", T0);
-        assert!(text(&fx).contains("Alex (8.8.x.x)"), "{}", text(&fx));
+        assert!(text(&fx).contains("8.8.x.x") && !text(&fx).contains("8.8.8.8"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "info #1", T0);
         assert!(text(&fx).contains("#1 ban of Alex"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "staffhistory Admin", T0);
-        assert!(text(&fx).contains("Punishments given by Admin (1"), "{}", text(&fx));
+        assert!(text(&fx).contains("Punishments given by Admin: 1"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "purge Steve", T0);
         assert!(text(&fx).contains("Forgot 1 IP addresses of Steve"));
         let fx = exec(&mut e, &admin(), &[], "version", T0);
@@ -1322,6 +1248,7 @@ mod tests {
         assert_eq!(fx.0, vec![Effect::Admin(AdminRequest::ImportVanilla)]);
     }
 
+    /// B5 of the chat UI mockups: a table with the pages in the bottom bar.
     #[test]
     fn history_pages_have_arrows() {
         let mut e = engine_with("commands:\n  page-size: 2\n");
@@ -1331,11 +1258,15 @@ mod tests {
         }
         let fx = exec(&mut e, &admin(), &[], "history Steve 2", T0);
         let Some(Effect::Reply(t)) = fx.0.first() else { panic!("{fx:?}") };
-        let last = t.lines.iter().find(|l| l.plain().contains("◀ 2/4 ▶")).unwrap();
-        let next = last.segments.last().unwrap();
-        assert_eq!(next.click, Some(Click::Run("/pumbobans history Steve 3".into())));
-        let first_entry = t.lines.get(1).unwrap().segments.iter().find_map(|s| s.click.clone());
-        assert_eq!(first_entry, Some(Click::Suggest("/pumbobans info #5".into())));
+        // three warnings bring a mute, so seven punishments in four pages
+        assert_eq!(t.lines.len(), 4, "{}", t.plain());
+        assert!(t.lines[0].plain().contains("Punishments of Steve: 7"), "{}", t.plain());
+        let last = t.lines.last().unwrap();
+        assert!(last.plain().contains("◀ 2/4 ▶"), "{}", last.plain());
+        let next = last.segments.iter().find(|s| s.text == "▶").unwrap();
+        assert_eq!(next.click, Some(pumbo_common::rich::Click::Run("/history Steve 3".into())));
+        let first_entry = t.lines[1].segments.iter().find_map(|s| s.click.clone());
+        assert_eq!(first_entry, Some(pumbo_common::rich::Click::Run("/pb info #5".into())));
     }
 
     #[test]
