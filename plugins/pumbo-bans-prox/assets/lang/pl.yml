@@ -45,36 +45,52 @@ number-separator: " "
 
 # --- bans ---
 # Komunikaty PumboBans (polski).
-# Odpowiedzi dostają prefiks wtyczki i kolor tonu (zielony sukces, czerwony błąd,
-# żółte ostrzeżenie, szara informacja), więc pisze się je bez nich. Komunikaty
-# o karach są szare i same kolorują wartości: nicki &c&o, czas &a&o, powód &e&o;
-# &r wraca do szarego. Powiadomienia mają dymek ze szczegółami i klik, który
-# wpisuje /pb history. Ekrany (ban, wyrzucenie) i linie list wyglądają tak, jak
-# tu zapisano. {nl} zaczyna nową linię. Pusta wartość wyłącza komunikat.
+# Odpowiedzi dostają znacznik [PB], komunikaty do graczy kropkę, a jedne i drugie
+# kolor tonu od wtyczki (zielony sukces, czerwony błąd, żółte ostrzeżenie, szara
+# informacja), więc pisze się je bez nich. W komunikacie o karze wtyczka koloruje
+# wartości na biało, a czasownik w kolorze kary, i dokłada powód i numer; klik
+# pokazuje karę. Ekrany (ban, wyrzucenie) wyglądają tak, jak tu zapisano. {nl}
+# zaczyna nową linię. Pusta wartość wyłącza komunikat.
 
 # --- Ekrany ukaranego gracza (przy zamknięciu połączenia) ---------------------------
-screen-ban: "&c&lMasz bana na tym serwerze{nl}{nl}&7Powód: &f{reason}{nl}&7Nałożył: &f{operator}{nl}&7Pozostało: &f{remaining}{nl}&7Do: &f{expires}{nl}&7Numer kary: &f#{id}{appeal}"
-screen-ban-permanent: "&c&lMasz stałego bana na tym serwerze{nl}{nl}&7Powód: &f{reason}{nl}&7Nałożył: &f{operator}{nl}&7Numer kary: &f#{id}{appeal}"
-screen-appeal: "{nl}{nl}&7Odwołanie: &b{url}"
-screen-kick: "&cZostałeś wyrzucony z serwera{nl}{nl}&7Powód: &f{reason}{nl}&7Wyrzucił: &f{operator}"
+screen-ban: "&#ff5470&lMasz bana na tym serwerze{nl}{nl}&#f0b6f2Powód: &f{reason}{nl}&#f0b6f2Nałożył: &f{operator}{nl}&#f0b6f2Pozostało: &f{remaining}{nl}&#f0b6f2Do: &f{expires}{nl}&#f0b6f2Numer kary: &f#{id}{appeal}"
+screen-ban-permanent: "&#ff5470&lMasz stałego bana na tym serwerze{nl}{nl}&#f0b6f2Powód: &f{reason}{nl}&#f0b6f2Nałożył: &f{operator}{nl}&#f0b6f2Numer kary: &f#{id}{appeal}"
+screen-appeal: "{nl}{nl}&#f0b6f2Odwołanie: &#c9a0ff{url}"
+screen-kick: "&#c9a0ffZostałeś wyrzucony z serwera{nl}{nl}&#f0b6f2Powód: &f{reason}{nl}&#f0b6f2Wyrzucił: &f{operator}"
 screen-unavailable: "&cWejście na serwer jest teraz niemożliwe{nl}{nl}&7Baza kar jest niedostępna. Spróbuj ponownie za chwilę."
 
 # --- Komunikaty dla ukaranego gracza --------------------------------------------------
-player-muted: "Masz wyciszenie do &a&o{expires}&r (pozostało: {remaining}). Powód: &e&o{reason}&r (#{id})"
-player-muted-permanent: "Masz wyciszenie &a&ona stałe&r. Powód: &e&o{reason}&r (#{id})"
-player-mute-notice: "&c&o{operator}&r wycisza cię{length}. Powód: &e&o{reason}&r (#{id})"
-player-unmuted: Wyciszenie zostało zdjęte.
-player-warned: "&c&o{operator}&r ostrzega cię. Powód: &e&o{reason}&r (#{id}, aktywne ostrzeżenia: {count})"
+# Wtyczka dokłada powód, numer, a przy ostrzeżeniu kwadraty do następnego
+# progu z warnings.escalation.
+player-muted: "Jesteś {state}, zostało: {remaining}"
+player-muted-permanent: "Jesteś {state} na stałe"
+player-mute-notice: "{operator} {action} cię{length}"
+player-unmuted: "Twoje wyciszenie zostało {action}."
+player-warned: "{operator} {action} cię"
+state-ban: zbanowany
+state-mute: wyciszony
+action-lifted: zdjęte
+warns-of: "{0} z {1}"
 
 # --- Powiadomienia dla obsługi -------------------------------------------------------
-notify-punish: "{silent}&c&o{operator}&r {action} &c&o{target}&r{length}, powód: &e&o{reason}&r ({kind} #{id})"
-reply-punish: "Ukarano &c&o{target}&r{length} ({kind} #{id})"
-notify-revoke: "{silent}&c&o{operator}&r zdejmuje karę nałożoną na &c&o{target}&r ({kind} #{id})"
-notify-escalation: "{silent}&c&o{target}&r osiąga limit ostrzeżeń ({count}): {kind}{length} (#{id})"
-notify-silent-tag: "&8[po cichu]&r "
+notify-punish: "{operator} {action} {target}{length}"
+reply-punish: "{done} {target}{length}"
+notify-revoke: "{operator} {action}: {target}"
+notify-escalation: "{target} ma {count} ostrzeżenia: {what}{length}"
+notify-silent: po cichu
+notify-silent-tag: ""
 notify-alt-join: "&c&o{player}&r wchodzi z adresu, którego używało zbanowane konto: &c&o{accounts}&r"
-notify-hover: "&f{kind} #{id}{nl}&7Gracz: &f{target}{nl}&7Nałożył: &f{operator}{term}{nl}&7Serwer: &f{scope}{nl}&7Data: &f{date}{nl}&7Powód: &f{reason}{nl}&8Kliknij, żeby zobaczyć historię"
-hover-term: "{nl}&7Czas: &f{duration}{nl}&7Do: &f{expires}"
+card-ban: Ban
+card-mute: Wyciszenie
+card-warn: Ostrzeżenie
+card-kick: Wyrzucenie
+card-player: Gracz
+card-by: Nałożył
+card-length: Czas
+card-until: Do
+card-given: Data
+card-server: Serwer
+card-reason: Powód
 scope-global: "wszystkie serwery"
 
 # --- Słowa wstawiane do innych komunikatów ---------------------------------------
@@ -92,8 +108,15 @@ action-mute: "wycisza"
 action-ipmute: "wycisza IP"
 action-warn: "ostrzega"
 action-kick: "wyrzuca"
-length-for: ", czas: &a&o{length}&r"
-length-permanent: " &a&ona stałe&r"
+action-unban: zdejmuje bana
+action-unmute: zdejmuje wyciszenie
+action-unwarn: zdejmuje ostrzeżenie
+done-ban: Zbanowano
+done-mute: Wyciszono
+done-warn: Ostrzeżono
+done-kick: Wyrzucono
+length-for: ", czas: {length}"
+length-permanent: " na stałe"
 date-never: nigdy
 no-reason: Bez podanego powodu
 console-name: Konsola
@@ -191,8 +214,9 @@ help-version: Wersja i stan bazy
 
 # --- bans-prox ---
 # PumboBans na PumboProx: komunikaty warstwy platformy (polski).
-# Prefiks przed każdą odpowiedzią (standardowa postać wszystkich wtyczek Pumbo).
-prefix: "&#f28c28PumboBans &8» "
+# Przed komunikatami do graczy; pusty: wcięcie i kropka w kolorze kary.
+# Odpowiedzi i powiadomienia obsługi zawsze zaczynają się od [PB].
+prefix: ""
 # Wejście odrzucone, bo wtyczka była zajęta (trzeba wejść ponownie).
 kick-busy: "&cPumboBans jest zajęty, wejdź ponownie."
 

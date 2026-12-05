@@ -139,7 +139,7 @@ mod tests {
         assert_eq!(langs.default.get("kind-warn"), "upomnienie");
         assert_eq!(langs.for_locale(Some("en_us")).get("kind-warn"), "warning");
         let reply = style::error(&langs.default, "error-db", &Args::new());
-        assert!(reply.plain().starts_with("PumboBans » "), "{}", reply.plain());
+        assert!(reply.plain().starts_with("Baza kar"), "no prefix by default: {}", reply.plain());
         let _ = std::fs::remove_file(dir.join("lang/pl.yml"));
         let _ = std::fs::remove_file(dir.join("config.yml"));
         let _ = std::fs::remove_dir(dir.join("lang"));

@@ -1,3 +1,4 @@
 # PumboBans on Pumpkin: messages of the platform layer (English).
-# The prefix in front of every reply (the standard form of all Pumbo plugins).
-prefix: "&#f28c28PumboBans &8» "
+# In front of messages to players; empty: an indent and a dot in the colour of
+# the punishment. Replies and staff notifications always start with [PB].
+prefix: ""

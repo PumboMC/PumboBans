@@ -176,7 +176,7 @@ fn punish(s: &mut Snapshot, e: &mut Engine) {
     step(s, e, "B4", Some("mute"), "mute Alex 2h spam", T0 + 9_000);
     let mute = e.mute_for(&Subject::new(ALEX, "Alex", parse_ip("203.0.113.7")), T0 + 10_000).unwrap();
     s.screen("B4", "Alex", "chat while muted");
-    s.chat(&render::muted(e.lang(), &e.cfg, &mute, T0 + 10_000));
+    s.chat(&render::muted(&e.look, e.lang(), &e.cfg, &mute, T0 + 10_000));
     s.screen("B10", "Steve", "join while banned");
     match e.check_login(STEVE, "Steve", parse_ip("203.0.113.7"), T0 + DAY) {
         LoginDecision::Deny { screen, .. } => s.other("screen", &screen),

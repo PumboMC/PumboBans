@@ -575,14 +575,23 @@ impl Cmd<'_, '_> {
             Ok(lifted) => {
                 for p in &lifted {
                     self.fx.push(Effect::Lifted(Box::new(p.clone())));
-                    let mine = render::notify_revoke(self.lang, &self.engine.cfg, p, &by, silent, now);
+                    let mine =
+                        render::notify_revoke(&self.engine.look, self.lang, &self.engine.cfg, p, &by, silent, now);
                     self.fx.reply(mine);
-                    let staff = render::notify_revoke(self.engine.lang(), &self.engine.cfg, p, &by, silent, now);
+                    let staff = render::notify_revoke(
+                        &self.engine.look,
+                        self.engine.lang(),
+                        &self.engine.cfg,
+                        p,
+                        &by,
+                        silent,
+                        now,
+                    );
                     self.notify(staff, silent);
                     if kind == Kind::Mute {
                         for o in self.affected(p) {
                             let lang = self.engine.lang_for(o.locale.as_deref());
-                            let message = style::success(lang, "player-unmuted", &Args::new());
+                            let message = render::unmuted(&self.engine.look, lang);
                             self.fx.push(Effect::Tell { uuid: o.uuid, message });
                         }
                     }
@@ -921,15 +930,15 @@ pub fn after_punish(engine: &Engine, ctx: &Ctx<'_>, done: &Punished, reply: bool
     let one = |p: &Punishment, fx: &mut Effects, escalation: bool| {
         fx.push(Effect::Placed(Box::new(p.clone())));
         let staff = if escalation {
-            render::notify_escalation(engine.lang(), cfg, p, done.warn_count, now)
+            render::notify_escalation(&engine.look, engine.lang(), cfg, p, done.warn_count, now)
         } else {
-            render::notify_punish(engine.lang(), cfg, p, now)
+            render::notify_punish(&engine.look, engine.lang(), cfg, p, now)
         };
         if reply {
             let mine = if escalation {
-                render::notify_escalation(sender_lang, cfg, p, done.warn_count, now)
+                render::notify_escalation(&engine.look, sender_lang, cfg, p, done.warn_count, now)
             } else {
-                render::punished(sender_lang, cfg, p, now)
+                render::punished(&engine.look, sender_lang, cfg, p, now)
             };
             fx.reply(mine);
         }
@@ -960,13 +969,12 @@ pub fn after_punish(engine: &Engine, ctx: &Ctx<'_>, done: &Punished, reply: bool
             match p.kind {
                 Kind::Ban => fx.push(Effect::Kick { uuid: o.uuid, screen: render::ban_screen(lang, cfg, p, now) }),
                 Kind::Kick => fx.push(Effect::Kick { uuid: o.uuid, screen: render::kick_screen(lang, cfg, p, now) }),
-                Kind::Mute => fx.push(Effect::Tell {
+                Kind::Mute => fx
+                    .push(Effect::Tell { uuid: o.uuid, message: render::mute_notice(&engine.look, lang, cfg, p, now) }),
+                Kind::Warn => fx.push(Effect::Tell {
                     uuid: o.uuid,
-                    message: render::about(lang, cfg, Tone::Info, "player-mute-notice", p, now),
+                    message: render::warned(&engine.look, lang, cfg, p, done.warn_count, now),
                 }),
-                Kind::Warn => {
-                    fx.push(Effect::Tell { uuid: o.uuid, message: render::warned(lang, cfg, p, done.warn_count, now) })
-                }
             }
         }
     };
@@ -1139,8 +1147,8 @@ mod tests {
         let mut e = engine_with("");
         let players = [online(1, "Steve", "1.1.1.1")];
         let fx = exec(&mut e, &admin(), &players, "ban Steve 1d griefing the spawn", T0);
-        assert_eq!(text(&fx), "[PB] Punished Steve for 1 day (temporary ban #1)");
-        assert_eq!(notice(&fx), "[PB] Admin banned Steve for 1 day: griefing the spawn (temporary ban #1)");
+        assert_eq!(text(&fx), "[PB] ▌ Banned Steve for 1 day · griefing the spawn · #1");
+        assert_eq!(notice(&fx), "[PB] ▌ Admin banned Steve for 1 day · griefing the spawn · #1");
         assert_eq!(fx.kicks(), vec![Uuid(1)]);
         assert!(fx.0.iter().any(|f| matches!(f, Effect::Notify { except: Some(ADMIN), silent: false, .. })));
         assert!(fx.0.iter().any(|f| matches!(f, Effect::Log(l) if l.starts_with("Admin banned Steve"))));
@@ -1154,7 +1162,7 @@ mod tests {
         let fx = exec(&mut e, &admin(), &players, "ban Steve", T0);
         assert!(text(&fx).contains("already has an active temporary ban (#1)"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "unban Steve", T0 + 5);
-        assert_eq!(text(&fx), "[PB] Admin lifted a punishment of Steve (temporary ban #1)");
+        assert_eq!(text(&fx), "[PB] ▌ Admin unbanned Steve · #1");
         let fx = exec(&mut e, &admin(), &[], "history Steve", T0 + 6);
         let t = text(&fx);
         assert!(t.contains("Punishments of Steve (1, page 1/1)") && t.contains("lifted by Admin"), "{t}");
@@ -1166,7 +1174,7 @@ mod tests {
         let fx = exec(&mut e, &admin(), &[], "ban Nobody", T0);
         assert!(text(&fx).contains("has never joined"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "ban Nobody -f hacking -s", T0);
-        assert_eq!(notice(&fx), "[PB] [silent] Admin banned Nobody permanently: hacking (ban #1)");
+        assert_eq!(notice(&fx), "[PB] ▌ Admin banned Nobody permanently · hacking · silent · #1");
         assert!(fx.0.iter().any(|f| matches!(f, Effect::Notify { silent: true, .. })));
         assert!(matches!(e.check_login(Uuid(5), "nobody", None, T0), crate::engine::LoginDecision::Deny { .. }));
     }
@@ -1193,9 +1201,9 @@ mod tests {
         let mut kicked = fx.kicks();
         kicked.sort();
         assert_eq!(kicked, vec![Uuid(1), Uuid(2)]);
-        assert!(text(&fx).contains("Punished Steve (5.5.5.5) for 2 hours (IP ban"), "{}", text(&fx));
+        assert!(text(&fx).contains("Banned Steve (5.5.5.5) for 2 hours · ban evasion"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "unbanip 5.5.5.5", T0);
-        assert!(text(&fx).contains("lifted"), "{}", text(&fx));
+        assert!(text(&fx).contains("unbanned"), "{}", text(&fx));
     }
 
     #[test]
@@ -1212,15 +1220,14 @@ mod tests {
         }
         let fx = exec(&mut e, &admin(), &players, "warn Steve language", T0);
         let t = text(&fx);
-        assert!(t.contains("Warning limit (3) reached by Steve: temporary mute for 1 hour (#5)"), "{t}");
+        assert!(t.contains("Steve reached 3 warnings: temporary mute for 1 hour · #5"), "{t}");
         assert!(
-            fx.0.iter()
-                .any(|f| matches!(f, Effect::Tell { message, .. } if message.plain().contains("active warnings: 3")))
+            fx.0.iter().any(|f| matches!(f, Effect::Tell { message, .. } if message.plain().contains("■■■ 3 of 3")))
         );
         let fx = exec(&mut e, &admin(), &players, "warns Steve", T0);
         assert!(text(&fx).contains("Active warnings of Steve: 3"));
         let fx = exec(&mut e, &admin(), &players, "unwarn Steve", T0);
-        assert!(text(&fx).contains("lifted a punishment of Steve (warning"), "{}", text(&fx));
+        assert!(text(&fx).contains("Admin unwarned Steve"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &players, "check Steve", T0);
         let t = text(&fx);
         assert!(t.contains("Steve is muted, time left: 1 hour") && t.contains("active warnings: 2"), "{t}");
@@ -1266,7 +1273,7 @@ mod tests {
         let fx = exec(&mut e, &helper, &[], "ban Steve", T0);
         assert!(text(&fx).contains("at most 1 day"), "{}", text(&fx));
         let fx = exec(&mut e, &helper, &[], "ban Steve 12h", T0);
-        assert!(text(&fx).contains("for 12 hours (temporary ban"), "{}", text(&fx));
+        assert!(text(&fx).contains("Banned Steve for 12 hours"), "{}", text(&fx));
     }
 
     #[test]
@@ -1274,7 +1281,7 @@ mod tests {
         let mut e = engine_with("");
         e.record_login(Uuid(1), "Steve", None, T0).unwrap();
         let fx = exec(&mut e, &admin(), &[], "ban Steve #cheating fly", T0);
-        assert!(notice(&fx).contains("for 7 days: Cheating (fly)"), "{}", notice(&fx));
+        assert!(notice(&fx).contains("for 7 days · Cheating (fly)"), "{}", notice(&fx));
         let fx = exec(&mut e, &admin(), &[], "mute Steve #nope", T0);
         let t = text(&fx);
         assert!(t.contains("There is no template #nope. Templates: #cheating, #spam, #griefing"), "{t}");

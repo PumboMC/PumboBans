@@ -1,35 +1,51 @@
 # PumboBans messages (English).
-# Replies get the plugin prefix and the colour of their tone from the plugin
-# (green success, red error, yellow warning, grey information), so they are
-# written without either. Messages about a punishment are grey and colour their
-# values themselves: names &c&o, times &a&o, reasons &e&o; &r goes back to grey.
-# Notifications get a tooltip with the details and a click that types
-# /pb history. Screens (ban and kick) and list lines are shown as written.
-# {nl} starts a new line. An empty value disables a message.
+# Replies get the [PB] tag, messages to players a dot, and both the colour of
+# their tone from the plugin (green success, red error, yellow warning, grey
+# information), so they are written without either. In a message about a
+# punishment the plugin colours the values white and the verb in the colour of
+# the punishment, and adds the reason and the number; a click shows the
+# punishment. Screens (ban and kick) are shown as written. {nl} starts a new
+# line. An empty value disables a message.
 
 # --- Screens of the punished player (shown when the connection is closed) --------
-screen-ban: "&c&lYou are banned from this server{nl}{nl}&7Reason: &f{reason}{nl}&7Banned by: &f{operator}{nl}&7Time left: &f{remaining}{nl}&7Until: &f{expires}{nl}&7Punishment ID: &f#{id}{appeal}"
-screen-ban-permanent: "&c&lYou are permanently banned from this server{nl}{nl}&7Reason: &f{reason}{nl}&7Banned by: &f{operator}{nl}&7Punishment ID: &f#{id}{appeal}"
-screen-appeal: "{nl}{nl}&7Appeal: &b{url}"
-screen-kick: "&cYou were kicked from the server{nl}{nl}&7Reason: &f{reason}{nl}&7Kicked by: &f{operator}"
+screen-ban: "&#ff5470&lYou are banned from this server{nl}{nl}&#f0b6f2Reason: &f{reason}{nl}&#f0b6f2Banned by: &f{operator}{nl}&#f0b6f2Time left: &f{remaining}{nl}&#f0b6f2Until: &f{expires}{nl}&#f0b6f2Punishment ID: &f#{id}{appeal}"
+screen-ban-permanent: "&#ff5470&lYou are permanently banned from this server{nl}{nl}&#f0b6f2Reason: &f{reason}{nl}&#f0b6f2Banned by: &f{operator}{nl}&#f0b6f2Punishment ID: &f#{id}{appeal}"
+screen-appeal: "{nl}{nl}&#f0b6f2Appeal: &#c9a0ff{url}"
+screen-kick: "&#c9a0ffYou were kicked from the server{nl}{nl}&#f0b6f2Reason: &f{reason}{nl}&#f0b6f2Kicked by: &f{operator}"
 screen-unavailable: "&cJoining is not possible right now{nl}{nl}&7The punishment database is unavailable. Please try again later."
 
 # --- Messages to the punished player ---------------------------------------------
-player-muted: "You are muted until &a&o{expires}&r ({remaining} left). Reason: &e&o{reason}&r (#{id})"
-player-muted-permanent: "You are muted &a&opermanently&r. Reason: &e&o{reason}&r (#{id})"
-player-mute-notice: "&c&o{operator}&r muted you{length}. Reason: &e&o{reason}&r (#{id})"
-player-unmuted: Your mute has been lifted.
-player-warned: "&c&o{operator}&r warned you. Reason: &e&o{reason}&r (#{id}, active warnings: {count})"
+# The plugin adds the reason, the number and, for warnings, squares up to the
+# next step of warnings.escalation.
+player-muted: "You are {state} for {remaining} more"
+player-muted-permanent: "You are {state} permanently"
+player-mute-notice: "{operator} {action} you{length}"
+player-unmuted: "Your mute was {action}."
+player-warned: "{operator} {action} you"
+state-ban: banned
+state-mute: muted
+action-lifted: lifted
+warns-of: "{0} of {1}"
 
 # --- Staff notifications -------------------------------------------------------------
-notify-punish: "{silent}&c&o{operator}&r {action} &c&o{target}&r{length}: &e&o{reason}&r ({kind} #{id})"
-reply-punish: "Punished &c&o{target}&r{length} ({kind} #{id})"
-notify-revoke: "{silent}&c&o{operator}&r lifted a punishment of &c&o{target}&r ({kind} #{id})"
-notify-escalation: "{silent}Warning limit ({count}) reached by &c&o{target}&r: {kind}{length} (#{id})"
-notify-silent-tag: "&8[silent]&r "
+notify-punish: "{operator} {action} {target}{length}"
+reply-punish: "{done} {target}{length}"
+notify-revoke: "{operator} {action} {target}"
+notify-escalation: "{target} reached {count} warnings: {what}{length}"
+notify-silent: silent
+notify-silent-tag: ""
 notify-alt-join: "&c&o{player}&r joined from an address used by banned &c&o{accounts}&r"
-notify-hover: "&f{kind} #{id}{nl}&7Player: &f{target}{nl}&7By: &f{operator}{term}{nl}&7Server: &f{scope}{nl}&7Given: &f{date}{nl}&7Reason: &f{reason}{nl}&8Click to show the history"
-hover-term: "{nl}&7Duration: &f{duration}{nl}&7Until: &f{expires}"
+card-ban: Ban
+card-mute: Mute
+card-warn: Warning
+card-kick: Kick
+card-player: Player
+card-by: By
+card-length: Length
+card-until: Until
+card-given: Given
+card-server: Server
+card-reason: Reason
 scope-global: "all servers"
 
 # --- Words used inside other messages -------------------------------------------
@@ -47,8 +63,15 @@ action-mute: "muted"
 action-ipmute: "IP-muted"
 action-warn: "warned"
 action-kick: "kicked"
-length-for: " for &a&o{length}&r"
-length-permanent: " &a&opermanently&r"
+action-unban: unbanned
+action-unmute: unmuted
+action-unwarn: unwarned
+done-ban: Banned
+done-mute: Muted
+done-warn: Warned
+done-kick: Kicked
+length-for: " for {length}"
+length-permanent: " permanently"
 date-never: never
 no-reason: No reason given
 console-name: Console

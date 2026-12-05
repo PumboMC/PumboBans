@@ -142,7 +142,11 @@ fn ban_online_kicks_and_the_next_login_is_refused() {
     let kick = kicks(steve);
     assert_eq!(kick.len(), 1, "{:?}", testing::sent_to(steve));
     assert!(kick[0].contains("griefing the spawn") && kick[0].contains("#1"), "{}", kick[0]);
-    assert!(messages(a).iter().any(|m| m.contains("Punished Steve for 1 day (temporary ban #1)")), "{:?}", messages(a));
+    assert!(
+        messages(a).iter().any(|m| m.contains("Banned Steve for 1 day · griefing the spawn · #1")),
+        "{:?}",
+        messages(a)
+    );
     let (topic, payload) = topics().remove(0);
     assert_eq!(topic, "pumbo:player-punished@1.0");
     assert_eq!(payload.kind, pumbo_sdk::contracts::PunishmentKind::Ban);
@@ -154,7 +158,7 @@ fn ban_online_kicks_and_the_next_login_is_refused() {
 
     // Through /pumbo bans and the console as well.
     run(&p, None, "unban", &["Steve"]);
-    assert!(testing::with(|h| h.logs.iter().any(|(_, l)| l.contains("lifted a punishment of Steve (temporary ban"))));
+    assert!(testing::with(|h| h.logs.iter().any(|(_, l)| l.contains("Console unbanned Steve · #1"))));
     assert!(topics().iter().any(|(t, _)| t == "pumbo:punishment-revoked@1.0"));
     assert!(denied(&block_on(p.on_login(info(steve)))).is_none());
 }
@@ -184,7 +188,7 @@ fn name_ban_of_an_unknown_player_links_the_account() {
     let p = plugin();
     let a = admin(&p);
     run(&p, Some(a), "ban", &["Griefer", "-f", "griefing"]);
-    assert!(messages(a).iter().any(|m| m.contains("Punished Griefer permanently")), "{:?}", messages(a));
+    assert!(messages(a).iter().any(|m| m.contains("Banned Griefer permanently")), "{:?}", messages(a));
     let g = testing::add_player("gRiEfEr", None);
     assert!(denied(&block_on(p.on_login(info(g)))).unwrap().contains("griefing"));
     let linked = p.with(|s| s.engine.active_list(Kind::Ban, now()).remove(0).victim_uuid).unwrap();
@@ -230,7 +234,7 @@ fn three_warnings_bring_the_mute_of_the_first_step() {
     for _ in 0..3 {
         run(&p, Some(a), "warn", &["Steve", "language"]);
     }
-    assert!(messages(a).iter().any(|m| m.contains("Warning limit (3) reached by Steve: temporary mute for 1 hour")));
+    assert!(messages(a).iter().any(|m| m.contains("Steve reached 3 warnings: temporary mute for 1 hour")));
     assert_eq!(block_on(p.on_chat(steve, "x".into())), ChatReply::Cancel);
 }
 
@@ -270,7 +274,7 @@ fn exemptions_of_online_and_offline_players() {
     block_on(p.on_server_connected(owner, "lobby".into(), None));
     testing::with(|h| h.players.remove(&owner));
     run(&p, Some(helper), "ban", &["Owner"]);
-    assert!(messages(helper).last().unwrap().contains("Punished Owner permanently"), "{:?}", messages(helper));
+    assert!(messages(helper).last().unwrap().contains("Banned Owner permanently"), "{:?}", messages(helper));
 }
 
 #[test]

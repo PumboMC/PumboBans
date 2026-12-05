@@ -95,7 +95,7 @@ fn muted_line(player: &host::Player) -> Option<Text> {
     state::with(|s| {
         let p = s.engine.mute_for(&Subject::new(uuid, &name, ip), now)?;
         let lang = s.engine.lang_for(Some(&locale));
-        Some(render::muted(lang, &s.engine.cfg, &p, now))
+        Some(render::muted(&s.engine.look, lang, &s.engine.cfg, &p, now))
     })
     .flatten()
 }

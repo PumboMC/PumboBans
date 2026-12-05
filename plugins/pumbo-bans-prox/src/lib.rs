@@ -431,7 +431,7 @@ impl PumboBans {
         let t = now();
         self.with(|s| {
             let p = s.engine.mute_for(&subject, t)?;
-            Some(render::muted(s.engine.lang_for(loc.as_deref()), &s.engine.cfg, &p, t))
+            Some(render::muted(&s.engine.look, s.engine.lang_for(loc.as_deref()), &s.engine.cfg, &p, t))
         })
         .flatten()
     }
