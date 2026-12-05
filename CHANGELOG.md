@@ -12,6 +12,7 @@ All notable changes to PumboBans, one section per release. The format follows [K
 - History, active bans and mutes, warnings, staff history and accounts on one address are tables: the strip, number, kind, reason and state stand in columns, a punishment in force is white with its state in its colour, past ones are grey, and a click on a row shows the punishment. The pages are in the bottom bar.
 - `/pb info` shows one punishment as a card with a meter of the time left; the row of the player opens the history and the row of the meter types the command that lifts it.
 - `/checkban` is one panel with a ban, a mute and the warnings, always in this order; the warnings as squares up to the next step and what that step brings.
+- The busy messages come from the message files on Pumpkin too, also in Polish.
 
 ## [0.1.4-beta] - 2026-11-11
 

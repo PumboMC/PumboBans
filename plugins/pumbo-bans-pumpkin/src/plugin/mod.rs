@@ -106,6 +106,7 @@ impl Plugin for PumboBans {
         let mut nodes = permission_nodes(&engine);
         nodes.push(command_node());
         let active = engine.active_count(now_ms());
+        state::set_busy(pumbo_bans_core::look::Busy::new(&engine.look, engine.lang()));
         state::install(state::State { engine, data_dir: dir, last_forget_ms: 0 });
 
         register_permissions(&context, &nodes);

@@ -94,6 +94,7 @@ error-not-punished: "{target} nie ma aktywnej kary: {kind}."
 error-no-such-id: "Nie ma kary #{id}."
 error-limit: "Możesz dać karę ({kind}) najwyżej na: {limit}."
 error-busy: PumboBans jest zajęty, spróbuj ponownie.
+kick-busy: "&cPumboBans jest zajęty, wejdź ponownie."
 
 # --- Listy i sprawdzanie -------------------------------------------------------------
 history-header: "Kary gracza {target}: {count}"

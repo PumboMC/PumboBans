@@ -10,14 +10,12 @@ use pumbo_common::rich::Text;
 
 use super::host::{
     self, AsyncPlayerPreLoginEvent, EventData, EventHandler, PlayerChatEvent, PlayerCommandSendEvent, PlayerJoinEvent,
-    Server, component, text,
+    Server, component,
 };
 use super::state;
 
-/// Shown when the plugin cannot look at its state (it is busy in a nested call):
-/// refusing is the safe answer.
-const BUSY: &str = "&cPumboBans is busy, please join again.";
-
+/// A login while the plugin is busy (a nested call) is refused with the
+/// `kick-busy` screen: refusing is the safe answer.
 pub struct PreLogin;
 
 impl EventHandler<AsyncPlayerPreLoginEvent> for PreLogin {
@@ -61,7 +59,7 @@ impl EventHandler<AsyncPlayerPreLoginEvent> for PreLogin {
             Some(LoginDecision::Allow { alt_notice: None }) => {}
             None => {
                 e.cancelled = true;
-                e.kick_message = text(BUSY);
+                e.kick_message = component(&state::busy().join);
             }
         }
         e

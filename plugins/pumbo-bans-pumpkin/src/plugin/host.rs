@@ -58,11 +58,6 @@ pub fn error(msg: &str) {
     log(LogLevel::Error, msg);
 }
 
-/// A component from text with `&` codes (including `&#rrggbb`).
-pub fn text(s: &str) -> TextComponent {
-    component(&Text::parse(s))
-}
-
 /// A component from rich text: one child per segment, lines joined with line
 /// breaks, click and hover actions kept.
 pub fn component(t: &Text) -> TextComponent {

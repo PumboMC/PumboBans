@@ -67,16 +67,12 @@ pub fn run(sender: &CommandSender, server: &Server, label: Option<&'static str>,
     });
     let sink = Sink::Sender(sender);
     let Some(effects) = effects else {
-        sink_busy(&sink);
+        sink.send(&state::busy().reply(who.console));
         return;
     };
     for req in host::apply(server, &sink, effects.0) {
         admin(server, &sink, &who, req);
     }
-}
-
-fn sink_busy(sink: &Sink<'_>) {
-    sink.send(&pumbo_common::rich::Text::parse("&cPumboBans is busy, please try again."));
 }
 
 /// Reload and import need files and the server's own ban lists.
@@ -98,7 +94,12 @@ fn admin(server: &Server, sink: &Sink<'_>, who: &Sender, req: AdminRequest) {
                 reply(Tone::Error, "command-reload-failed", Args::new().arg(style::value(&w.message)));
                 return;
             }
-            state::with(|s| s.engine.reconfigure(cfg, langs));
+            if let Some(busy) = state::with(|s| {
+                s.engine.reconfigure(cfg, langs);
+                pumbo_bans_core::look::Busy::new(&s.engine.look, s.engine.lang())
+            }) {
+                state::set_busy(busy);
+            }
             for w in &warnings {
                 host::warn(&format!("PumboBans: config: {w}"));
                 reply(Tone::Warn, "admin-reload-warning", Args::new().with("warning", style::value(&w.message)));

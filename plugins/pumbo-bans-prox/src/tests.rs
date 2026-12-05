@@ -26,7 +26,7 @@ fn start_with(config: Option<&str>, store: Result<BansStore, StoreError>) -> Pum
         std::fs::write(dir.join("config.yml"), c).unwrap();
     }
     let d = dir.to_string_lossy().to_string();
-    let p = PumboBans { state: RefCell::new(None), config_dir: d.clone(), data_dir: d };
+    let p = PumboBans { config_dir: d.clone(), data_dir: d, ..PumboBans::default() };
     p.start(store).unwrap();
     p
 }

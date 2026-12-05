@@ -141,6 +141,7 @@ error-not-punished: "{target} has no active {kind}."
 error-no-such-id: "There is no punishment #{id}."
 error-limit: You can give a {kind} of at most {limit}.
 error-busy: PumboBans is busy, please try again.
+kick-busy: "&cPumboBans is busy, please join again."
 
 # --- Lists and lookups -------------------------------------------------------------
 history-header: "Punishments of {target}: {count}"
@@ -218,6 +219,4 @@ help-version: Version and database status
 # In front of messages to players; empty: an indent and a dot in the colour of
 # the punishment. Replies and staff notifications always start with [PB].
 prefix: ""
-# A login refused because the plugin was busy (join again).
-kick-busy: "&cPumboBans is busy, please join again."
 

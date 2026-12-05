@@ -52,7 +52,6 @@ const FORGET_EVERY_MS: u64 = 3_600_000;
 /// Standard subcommands the proxy runs itself under `/pumbo bans`.
 const HOST_SUBCOMMANDS: &[&str] = &["reload", "version", "debug"];
 /// Shown when a login cannot be checked because the plugin is busy.
-const BUSY: &str = "&cPumboBans is busy, please join again.";
 /// Push placeholder `%pumbobans_muted%` (`true` / `false`).
 const MUTED_KEY: &str = "muted";
 
@@ -68,6 +67,8 @@ struct State {
 
 pub struct PumboBans {
     state: RefCell<Option<State>>,
+    /// What to answer while the state is busy, from the message file.
+    busy: RefCell<pumbo_bans_core::look::Busy>,
     /// Read-only config folder (`plugins/pumbo-bans/`).
     pub config_dir: String,
     /// Data folder (`plugins/data/pumbo-bans/`), holds `bans.redb`.
@@ -76,7 +77,12 @@ pub struct PumboBans {
 
 impl Default for PumboBans {
     fn default() -> Self {
-        PumboBans { state: RefCell::new(None), config_dir: "/config".into(), data_dir: "/data".into() }
+        PumboBans {
+            state: RefCell::new(None),
+            busy: RefCell::new(pumbo_bans_core::look::Busy::default()),
+            config_dir: "/config".into(),
+            data_dir: "/data".into(),
+        }
     }
 }
 
@@ -165,6 +171,7 @@ impl PumboBans {
         let look = pumbo_bans_core::look::Look { disabled: cfg.commands.names.disabled.clone(), ..Default::default() };
         let (mut engine, problems) = Engine::new(cfg, langs, store, "PumboProx");
         engine.look = look;
+        *self.busy.borrow_mut() = pumbo_bans_core::look::Busy::new(&engine.look, engine.lang());
         for p in &problems {
             // Fail closed: without the database nobody joins (unless configured otherwise).
             log::error(&format!("PumboBans: {p}"));
@@ -218,7 +225,12 @@ impl PumboBans {
             log::warn(&format!("PumboBans: reload refused, the current settings stay: {w}"));
             return Err(w.message.clone());
         }
-        self.with(|s| s.engine.reconfigure(cfg, langs));
+        if let Some(busy) = self.with(|s| {
+            s.engine.reconfigure(cfg, langs);
+            pumbo_bans_core::look::Busy::new(&s.engine.look, s.engine.lang())
+        }) {
+            *self.busy.borrow_mut() = busy;
+        }
         Ok(warnings
             .iter()
             .map(|w| {
@@ -284,7 +296,7 @@ impl PumboBans {
             cmds::run(&mut s.engine, &words, &ctx)
         });
         let Some(effects) = effects else {
-            reply(player, &Rich::parse("&cPumboBans is busy, please try again."));
+            reply(player, &self.busy.borrow().reply(player.is_none()));
             return;
         };
         for req in self.apply(player, effects.0) {
@@ -505,7 +517,7 @@ impl pumbo_sdk::Plugin for PumboBans {
                 PreLoginReply::Deny(text(&screen))
             }
             Some(LoginDecision::Allow { .. }) => PreLoginReply::Allow,
-            None => PreLoginReply::Deny(Text::Legacy(BUSY.into())),
+            None => PreLoginReply::Deny(text(&self.busy.borrow().join)),
         }
     }
 
@@ -524,7 +536,7 @@ impl pumbo_sdk::Plugin for PumboBans {
                 }
                 Verdict::Allow
             }
-            None => Verdict::Deny(Text::Legacy(BUSY.into())),
+            None => Verdict::Deny(text(&self.busy.borrow().join)),
         }
     }
 
