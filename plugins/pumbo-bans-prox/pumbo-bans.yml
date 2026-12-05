@@ -4,7 +4,6 @@ version: 0.1.4-beta
 api: "0.1"
 events: [pre-login, login, server-connected, chat, backend-command, command, timer, service-call]
 short-name: bans
-short-alias: pb             # /pb = /pumbobans
 # Every backend command reaches PumboBans: the commands a muted player may not
 # use are set in config.yml (mutes.blocked-commands), and PumboBans commands
 # that a backend also has arrive here when the client signs them.

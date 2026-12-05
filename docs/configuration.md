@@ -16,5 +16,7 @@ The config file is written on the first start, with a short comment on every opt
 | `templates` | `cheating`, `spam`, `griefing` | Reason templates with growing lengths. |
 | `notifications.appeal-url` | empty | Your appeal link on the ban screen. |
 | `privacy.address-retention-days` | `180` | When an unused address is forgotten (0 keeps it forever). |
+| `commands.aliases` | `[pb]` | Short commands for `/pumbobans`; the first one is shown in the help. `[]` leaves only `/pumbobans`. Takes effect after a restart. |
 | `commands.disabled` | none | Short commands not to register, for example `[kick]` to keep the server's own `/kick`. |
+| `colors` | built in | PumboBans' colours in chat as `#rrggbb`: `brackets`, `dark`, `light`, `labels`. The colours of punishments stay. |
 | `ipc.allow-punish` | none | Plugins allowed to place punishments, for example `[pumbo-filter]`. |

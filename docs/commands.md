@@ -1,6 +1,6 @@
 # Commands and permissions
 
-Every command works as `/pumbobans <command>`, or `/pb <command>` for short. The top-level commands below (`/ban`, `/mute`, ...) are aliases you can turn off one by one in `commands.disabled`.
+Every command works as `/pumbobans <command>`, or `/pb <command>` for short (`commands.aliases`). The top-level commands below (`/ban`, `/mute`, ...) are aliases you can turn off one by one in `commands.disabled`.
 
 <p align="center">
   <img src="../assets/screens/help.png" alt="/pb help: the punishment commands">

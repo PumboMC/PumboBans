@@ -42,6 +42,8 @@ pub struct BansCfg {
     pub privacy: PrivacyCfg,
     pub commands: CommandsCfg,
     pub ipc: IpcCfg,
+    /// PumboBans' colours in chat (not the colours of punishments).
+    pub colors: pumbo_common::ui::Colors,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -147,8 +149,9 @@ pub struct PrivacyCfg {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct CommandsCfg {
+    /// `aliases`: short commands for `/pumbobans` (the first one in the help);
     /// `disabled`: short commands not to register (e.g. `kick` to keep the
-    /// server's own). PumboBans has no `aliases`: `/pb` comes with the plugin.
+    /// server's own).
     #[serde(flatten)]
     pub names: Commands,
     /// Entries per page in lists.
@@ -182,6 +185,7 @@ impl Default for BansCfg {
             privacy: PrivacyCfg::default(),
             commands: CommandsCfg::default(),
             ipc: IpcCfg::default(),
+            colors: pumbo_common::ui::Colors::default(),
         }
     }
 }
@@ -252,7 +256,7 @@ impl Default for PrivacyCfg {
 
 impl Default for CommandsCfg {
     fn default() -> Self {
-        Self { names: Commands::default(), page_size: 8 }
+        Self { names: Commands { aliases: vec![crate::commands::ALIAS.into()], disabled: Vec::new() }, page_size: 8 }
     }
 }
 
@@ -326,7 +330,7 @@ impl Settings for BansCfg {
             *c = c.trim().trim_start_matches('/').to_lowercase();
         }
         self.commands.names.validate(check);
-        check.ensure("commands.aliases", &mut self.commands.names.aliases, Vec::new(), Vec::is_empty);
+        self.colors.validate(check);
         self.ipc.allow_punish.iter_mut().for_each(|p| *p = p.trim().to_lowercase());
     }
 }

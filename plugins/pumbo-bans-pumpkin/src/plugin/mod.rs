@@ -96,6 +96,7 @@ impl Plugin for PumboBans {
         }
         let store = Store::open(format!("{dir}/{}.redb", pumbo_bans_core::ID)).and_then(BansStore::new);
         let look = setup::look(&cfg);
+        let cfg_aliases = cfg.clone();
         let (mut engine, problems) = Engine::new(cfg, langs, store, &setup::api_label());
         engine.look = look;
         for p in &problems {
@@ -119,7 +120,12 @@ impl Plugin for PumboBans {
                 "PumboBans: no tab completion on Pumpkin {pumpkin}, which crashes when it asks a plugin for one"
             ));
         }
-        let cmd = Command::new(&[main.clone(), pumbo_bans_core::commands::ALIAS.into()], "PumboBans")
+        let (aliases, alias_warnings) = setup::aliases(&cfg_aliases);
+        for w in &alias_warnings {
+            host::warn(&format!("PumboBans: config: {w}"));
+        }
+        let names: Vec<String> = std::iter::once(main.clone()).chain(aliases).collect();
+        let cmd = Command::new(&names, "PumboBans")
             .then(args(None, None, suggest))
             .execute(commands::Handler { label: None, sub: None });
         context.register_command(cmd, &pumpkin_node(&command_node()));

@@ -390,7 +390,7 @@ fn manifest_lists_events_nodes_topics_and_the_service() {
     let m = pumbo_common::config::parse_yaml(MANIFEST).unwrap();
     assert_eq!(m["id"].as_str(), Some(setup::PLUGIN_ID));
     assert_eq!(m["short-name"].as_str(), Some(ID));
-    assert_eq!(m["short-alias"].as_str(), Some(pumbo_bans_core::commands::ALIAS));
+    assert!(m.get("short-alias").is_none(), "short commands come from config.yml");
     let listed: Vec<&str> = m["permissions"].as_array().unwrap().iter().map(|p| p["node"].as_str().unwrap()).collect();
     let p = plugin();
     let mut needed = p.with(|s| permission_nodes(&s.engine)).unwrap();
@@ -403,4 +403,28 @@ fn manifest_lists_events_nodes_topics_and_the_service() {
     assert_eq!(m["provides"][0]["service"].as_str(), Some(pumbo_common::bans::SERVICE));
     assert_eq!(m["command-filter"][0].as_str(), Some("*"));
     assert_eq!(m["placeholders"]["keys"][0]["name"].as_str(), Some(MUTED_KEY));
+}
+
+/// Short commands and colours from `config.yml` (B9 of the chat UI plan).
+#[test]
+fn aliases_and_colours_come_from_the_config() {
+    let plain =
+        || testing::with(|h| h.commands.iter().filter(|c| !c.umbrella).map(|c| c.name.clone()).collect::<Vec<_>>());
+    let p = start_with(
+        Some("commands:\n  aliases: [bans]\n  disabled: [kick]\ncolors:\n  light: \"#ff0000\"\n"),
+        Ok(BansStore::in_memory()),
+    );
+    assert!(plain().contains(&"bans".to_string()) && !plain().contains(&"kick".to_string()), "{:?}", plain());
+    let a = admin(&p);
+    run(&p, Some(a), "bans", &["help", "2"]);
+    let last = messages(a).last().cloned().unwrap_or_default();
+    assert!(last.contains("PumboBans") && last.contains("/bans") && last.contains("Look up"), "{last}");
+    let look = p.with(|s| s.engine.look.clone()).unwrap();
+    assert_eq!(look.ui.palette.light, pumbo_common::text::Color::Rgb(0xFF0000));
+    // the colours of punishments stay
+    assert_eq!(look.color(Kind::Ban), pumbo_bans_core::look::BAN);
+    // the full name keeps working
+    run(&p, Some(a), "history", &["Nobody"]);
+    let _p = start_with(Some("commands:\n  aliases: []\n"), Ok(BansStore::in_memory()));
+    assert!(!plain().contains(&"pb".to_string()), "{:?}", plain());
 }

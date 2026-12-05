@@ -4,6 +4,11 @@ All notable changes to PumboBans, one section per release. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- `commands.aliases` in the config: the short commands for `/pumbobans` (default `[pb]`), on Pumpkin and on PumboProx.
+- `colors` in the config: PumboBans' colours in chat; the colours of punishments stay.
+
 ### Changed
 
 - New chat look, the same as PumboPerms in PumboBans' own colours: replies and staff notifications start with `[PB]`, and the help is one panel per page: punishments on the first, looking up and administration on the second. A command word has the colour of its punishment, and a click types the short command (`/ban `).

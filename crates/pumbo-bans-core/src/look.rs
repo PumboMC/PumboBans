@@ -49,6 +49,17 @@ impl Default for Look {
 }
 
 impl Look {
+    /// The look of a config: its colours, the first registered short command
+    /// (`aliases`) in the help, the switched-off short commands.
+    pub fn of(cfg: &crate::BansCfg, aliases: &[String]) -> Self {
+        Self {
+            ui: Ui::new(ui::BANS).with_colors(&cfg.colors),
+            root: format!("/{}", aliases.first().map_or("pumbobans", String::as_str)),
+            node: str::to_string,
+            disabled: cfg.commands.names.disabled.clone(),
+        }
+    }
+
     /// The colour of a kind of punishment; kicks have the plugin's own.
     pub fn color(&self, kind: Kind) -> Color {
         match kind {

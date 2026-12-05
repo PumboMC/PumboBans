@@ -61,6 +61,8 @@ struct State {
     last_forget: u64,
     /// Short commands registered at the top level (`ban`, `mute`, ...).
     roots: BTreeSet<String>,
+    /// Short commands for `/pumbobans` (`commands.aliases`) registered at start.
+    aliases: Vec<String>,
     /// Commands taken from backend commands, run on the next timer tick.
     pending: BTreeMap<u64, (PlayerId, String, Vec<String>)>,
 }
@@ -168,7 +170,19 @@ impl PumboBans {
         for w in &warnings {
             log::warn(&format!("PumboBans: config: {w}"));
         }
-        let look = pumbo_bans_core::look::Look { disabled: cfg.commands.names.disabled.clone(), ..Default::default() };
+        // A short command another plugin holds is refused by the proxy; an old
+        // manifest of this plugin that still has it as `short-alias` already
+        // routes it here.
+        let (wanted, _) = cfg.commands.names.aliases_to_register("pumbobans", |_| None);
+        let mut aliases = Vec::new();
+        for alias in wanted {
+            match Command::new(&alias).usage(&format!("/{alias} help")).register() {
+                Ok(()) => aliases.push(alias),
+                Err(e) if e.contains(setup::PLUGIN_ID) => aliases.push(alias),
+                Err(e) => log::warn(&format!("PumboBans: /{alias} not registered, /pumbobans works: {e}")),
+            }
+        }
+        let look = pumbo_bans_core::look::Look::of(&cfg, &aliases);
         let (mut engine, problems) = Engine::new(cfg, langs, store, "PumboProx");
         engine.look = look;
         *self.busy.borrow_mut() = pumbo_bans_core::look::Busy::new(&engine.look, engine.lang());
@@ -207,7 +221,8 @@ impl PumboBans {
         let active = engine.active_count(now());
         let sweep_timer = scheduler::every(SWEEP_MS);
         let short = roots.len();
-        *self.state.borrow_mut() = Some(State { engine, sweep_timer, last_forget: 0, roots, pending: BTreeMap::new() });
+        *self.state.borrow_mut() =
+            Some(State { engine, sweep_timer, last_forget: 0, roots, aliases, pending: BTreeMap::new() });
         log::info(&format!(
             "PumboBans {} loaded ({active} active punishments, /pumbobans and {short} short commands)",
             env!("CARGO_PKG_VERSION")
@@ -225,7 +240,11 @@ impl PumboBans {
             log::warn(&format!("PumboBans: reload refused, the current settings stay: {w}"));
             return Err(w.message.clone());
         }
+        if self.with(|s| cfg.commands.names.aliases != s.engine.cfg.commands.names.aliases) == Some(true) {
+            log::warn("PumboBans: config: commands.aliases changes after /prox plugins reload pumbo-bans");
+        }
         if let Some(busy) = self.with(|s| {
+            s.engine.look = pumbo_bans_core::look::Look::of(&cfg, &s.aliases);
             s.engine.reconfigure(cfg, langs);
             pumbo_bans_core::look::Busy::new(&s.engine.look, s.engine.lang())
         }) {
@@ -594,6 +613,11 @@ impl pumbo_sdk::Plugin for PumboBans {
     }
 
     async fn on_command(&self, e: CommandEvent) {
+        // `/pb <args>`, a short command (`/ban`), or a subcommand of `/pumbobans`.
+        if self.with(|s| s.aliases.contains(&e.name)) == Some(true) {
+            self.run_command(e.player, None, e.args).await;
+            return;
+        }
         let (sub, label) = subcommand(&e.name);
         let mut words = vec![sub];
         words.extend(e.args);

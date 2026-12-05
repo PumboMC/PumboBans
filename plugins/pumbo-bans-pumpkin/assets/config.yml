@@ -75,8 +75,15 @@ privacy:
 
 # ── Commands ──────────────────────────────────────────────────
 commands:
+  aliases: [pb]              # short commands for /pumbobans, the first one in the help; [] = only /pumbobans (after a restart)
   disabled: []               # short commands to skip, e.g. [kick]
   page-size: 8               # lines per page in lists
+
+colors:                      # PumboBans' colours in chat as "#rrggbb"; "" = built in (punishments keep theirs)
+  brackets: ""               # the brackets of [PB]
+  dark: ""                   # the P of [PB], the left half of bars, meters
+  light: ""                  # the B of [PB], command words, titles, kicks
+  labels: ""                 # labels of fields
 
 
 # ── Other plugins ─────────────────────────────────────────────

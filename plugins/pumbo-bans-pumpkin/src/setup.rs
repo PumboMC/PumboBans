@@ -55,14 +55,22 @@ pub const LANG: Bundle = Bundle {
 /// Every message bundle, in load order.
 pub const BUNDLES: [Bundle; 3] = [COMMON, pumbo_bans_core::LANG, LANG];
 
-/// The chat look on Pumpkin: short commands switched off in the config,
+/// The short commands to register next to `/pumbobans`: Pumpkin's own
+/// commands and those of the other Pumbo plugins are skipped with a warning.
+pub fn aliases(cfg: &pumbo_bans_core::BansCfg) -> (Vec<String>, Vec<pumbo_common::config::Warning>) {
+    cfg.commands.names.aliases_to_register(PLUGIN_NAME, |name| {
+        let node = format!("minecraft:command.{name}");
+        let builtin = pumbo_common::pumpkin::COMMAND_NODES.contains(&node.as_str())
+            || pumbo_common::pumpkin::UNGUARDED_ALIASES.iter().any(|(alias, ..)| *alias == name);
+        let owner = if builtin { Some("Pumpkin") } else { pumbo_common::pumpkin::pumbo_command_owner(name) };
+        owner.filter(|o| *o != "PumboBans").map(str::to_string)
+    })
+}
+
+/// The chat look on Pumpkin: the colours and short commands of the config,
 /// permissions as Pumpkin writes them.
 pub fn look(cfg: &pumbo_bans_core::BansCfg) -> pumbo_bans_core::look::Look {
-    pumbo_bans_core::look::Look {
-        node: pumpkin_node,
-        disabled: cfg.commands.names.disabled.clone(),
-        ..pumbo_bans_core::look::Look::default()
-    }
+    pumbo_bans_core::look::Look { node: pumpkin_node, ..pumbo_bans_core::look::Look::of(cfg, &aliases(cfg).0) }
 }
 
 /// Pumpkin only accepts permission nodes in the plugin's namespace, so the
@@ -150,6 +158,22 @@ mod tests {
     use pumbo_common::lang::check_bundle;
 
     use super::*;
+
+    #[test]
+    fn short_commands_and_colours_from_the_config() {
+        assert_eq!(aliases(&BansCfg::default()).0, ["pb"]);
+        let (cfg, w) = config::load::<BansCfg>("commands:\n  aliases: [bans, tp, pa]\ncolors:\n  dark: \"#123456\"\n");
+        assert!(w.is_empty(), "{w:?}");
+        let (list, warnings) = aliases(&cfg);
+        // /tp is Pumpkin's, /pa is PumboAuth's
+        assert_eq!(list, ["bans"]);
+        assert_eq!(warnings.len(), 2, "{warnings:?}");
+        let look = look(&cfg);
+        assert_eq!(look.root, "/bans");
+        assert_eq!(look.ui.palette.dark, pumbo_common::text::Color::Rgb(0x123456));
+        assert_eq!((look.node)("pumbo.bans.ban"), "pumbobans:ban");
+        assert_eq!(super::look(&config::load::<BansCfg>("commands:\n  aliases: []\n").0).root, "/pumbobans");
+    }
 
     #[test]
     fn template_is_the_default() {

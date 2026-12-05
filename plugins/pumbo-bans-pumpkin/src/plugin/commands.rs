@@ -94,7 +94,13 @@ fn admin(server: &Server, sink: &Sink<'_>, who: &Sender, req: AdminRequest) {
                 reply(Tone::Error, "command-reload-failed", Args::new().arg(style::value(&w.message)));
                 return;
             }
+            if setup::aliases(&cfg).0 != state::with(|s| setup::aliases(&s.engine.cfg).0).unwrap_or_default() {
+                host::warn("PumboBans: config: commands.aliases changes after a restart");
+            }
+            let mut look = setup::look(&cfg);
             if let Some(busy) = state::with(|s| {
+                look.root = s.engine.look.root.clone();
+                s.engine.look = look;
                 s.engine.reconfigure(cfg, langs);
                 pumbo_bans_core::look::Busy::new(&s.engine.look, s.engine.lang())
             }) {
