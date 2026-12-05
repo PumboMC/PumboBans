@@ -92,6 +92,10 @@ card-until: Until
 card-given: Given
 card-server: Server
 card-reason: Reason
+card-left: Left
+card-state: State
+card-of: "{0} of {1}"
+card-click-lift: Click to type the command that lifts it
 scope-global: "all servers"
 
 # --- Words used inside other messages -------------------------------------------
@@ -140,8 +144,6 @@ error-busy: PumboBans is busy, please try again.
 
 # --- Lists and lookups -------------------------------------------------------------
 history-header: "Punishments of {target}: {count}"
-history-line: "&8#{id} &7{kind} &8· &e&o{reason}&8 · &7{date} {status}"
-history-empty: "{target} has no punishments."
 staffhistory-header: "Punishments given by {target}: {count}"
 status-active: "&c(active, {remaining} left)"
 status-active-permanent: "&c(active, permanent)"
@@ -157,20 +159,12 @@ state-ago: "{0} ago"
 banlist-header: "Active bans: {count}"
 mutelist-header: "Active mutes: {count}"
 warns-header: "Active warnings of {target}: {count}"
-list-line: "&8#{id} &c&o{target}&8 · &e&o{reason}&8 · &a&o{remaining}"
-list-empty: Nothing to show.
-list-previous: Previous page
-list-next: Next page
-check-ban: "&c&o{target}&r is banned, time left: &a&o{remaining}&r. Reason: &e&o{reason}&r (#{id})"
-check-mute: "&c&o{target}&r is muted, time left: &a&o{remaining}&r. Reason: &e&o{reason}&r (#{id})"
-check-warns: "{target}: active warnings: {count}"
-check-clean: "{target} has no active ban or mute."
+check-title: "Player {target}"
+check-label-ban: Ban
+check-label-mute: Mute
+check-label-warns: Warnings
+check-then: "then {0}"
 alts-header: "Accounts sharing an address with {target}: {count}"
-alts-line: "&f{name} &8({address}) {status}"
-alts-banned: "&c[banned]"
-alts-muted: "&e[muted]"
-alts-none: No other account shares an address with {target}.
-info-line: "&8#{id} &7{kind} of &c&o{target}&7 by &c&o{operator}&7 on {date}, until {expires}. Reason: &e&o{reason}&7 {status}"
 
 # --- Administration -----------------------------------------------------------------
 admin-import-done: Imported {added} punishments; skipped {skipped} (already present or expired).

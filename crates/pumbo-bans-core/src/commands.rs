@@ -709,27 +709,12 @@ impl Cmd<'_, '_> {
             self.error("error-db", Args::new());
             return;
         };
-        let mut any = false;
-        for (p, key) in [(ban, "check-ban"), (mute, "check-mute")] {
-            if let Some(p) = p {
-                any = true;
-                let args = render::value_args(self.lang, &self.engine.cfg, &p, now)
-                    .with("target", pumbo_common::text::escape(&label));
-                self.say(Tone::Info, key, args);
-            }
-        }
-        if let Some(uuid) = subject.uuid {
+        let warns = subject.uuid.map(|uuid| {
             let target = Resolved::Player { uuid, name: label.clone(), exempt: Vec::new() };
-            let warns = self.engine.active_warns_for(&target, now).len();
-            if warns > 0 {
-                any = true;
-                let args = Args::new().with("target", style::value(&label)).with("count", style::value(warns));
-                self.say(Tone::Info, "check-warns", args);
-            }
-        }
-        if !any {
-            self.say(Tone::Success, "check-clean", Args::new().with("target", style::value(&label)));
-        }
+            self.engine.active_warns_for(&target, now).len()
+        });
+        let c = views::Check { name: &label, ban, mute, warns };
+        self.fx.reply(views::check(&self.engine.look, self.lang, &self.engine.cfg, &c, now));
     }
 
     fn alts(&mut self, args: &[String]) {
@@ -772,8 +757,9 @@ impl Cmd<'_, '_> {
         };
         match self.engine.get(id) {
             Ok(Some(p)) => {
-                let line = render::line(self.lang, &self.engine.cfg, "info-line", &p, self.ctx.now);
-                self.fx.reply(Text::from(style::prefix(self.lang).append(line)));
+                let view_ips = self.ctx.sender.has_action("viewips");
+                let card = views::card(&self.engine.look, self.lang, &self.engine.cfg, &p, self.ctx.now, view_ips);
+                self.fx.reply(card);
             }
             Ok(None) => self.error("error-no-such-id", Args::new().with("id", style::value(id))),
             Err(_) => self.error("error-db", Args::new()),
@@ -1155,7 +1141,12 @@ mod tests {
         assert!(text(&fx).contains("Admin unwarned Steve"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &players, "check Steve", T0);
         let t = text(&fx);
-        assert!(t.contains("Steve is muted, time left: 1 hour") && t.contains("active warnings: 2"), "{t}");
+        // B8 of the chat UI mockups: ban, mute and warnings, always in this order
+        assert!(t.contains("Player Steve") && t.contains("Ban: none"), "{t}");
+        assert!(t.contains("Mute: Too many warnings · 1h left · #"), "{t}");
+        assert!(t.contains("Warnings: ■■■ 2 of 3 · then mute for 1 hour"), "{t}");
+        let lines: Vec<&str> = t.lines().collect();
+        assert!(lines[1].contains("Ban:") && lines[2].contains("Mute:") && lines[3].contains("Warnings:"), "{t}");
     }
 
     #[test]
@@ -1229,7 +1220,8 @@ mod tests {
         let fx = exec(&mut e, &limited, &[], "alts Steve", T0);
         assert!(text(&fx).contains("8.8.x.x") && !text(&fx).contains("8.8.8.8"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "info #1", T0);
-        assert!(text(&fx).contains("#1 ban of Alex"), "{}", text(&fx));
+        let t = text(&fx);
+        assert!(t.contains("Ban #1") && t.contains("Player: Alex") && t.contains("Reason: hacking"), "{t}");
         let fx = exec(&mut e, &admin(), &[], "staffhistory Admin", T0);
         assert!(text(&fx).contains("Punishments given by Admin: 1"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "purge Steve", T0);
