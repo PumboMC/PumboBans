@@ -162,7 +162,9 @@ impl PumboBans {
         for w in &warnings {
             log::warn(&format!("PumboBans: config: {w}"));
         }
-        let (engine, problems) = Engine::new(cfg, langs, store, "PumboProx");
+        let look = pumbo_bans_core::look::Look { disabled: cfg.commands.names.disabled.clone(), ..Default::default() };
+        let (mut engine, problems) = Engine::new(cfg, langs, store, "PumboProx");
+        engine.look = look;
         for p in &problems {
             // Fail closed: without the database nobody joins (unless configured otherwise).
             log::error(&format!("PumboBans: {p}"));

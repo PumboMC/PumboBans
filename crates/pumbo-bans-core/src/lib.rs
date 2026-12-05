@@ -8,6 +8,8 @@
 //! - [`store`]: punishments and players on top of `pumbo_common::store`
 //! - [`config`]: the `config.yml` options
 //! - [`render`]: ban screen, notifications and list lines
+//! - [`look`]: the chat look on a platform: colours, the colour of each
+//!   punishment, the help
 //! - [`import`]: vanilla ban lists (`banned-players.json`, `banned-ips.json`)
 //! - [`ipc`]: the request format other plugins use to ask PumboBans
 //! - [`net`], [`dates`]: address ranges and calendar dates
@@ -21,6 +23,7 @@ pub mod effects;
 pub mod engine;
 pub mod import;
 pub mod ipc;
+pub mod look;
 pub mod model;
 pub mod net;
 pub mod render;

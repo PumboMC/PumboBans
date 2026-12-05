@@ -156,22 +156,27 @@ admin-active: Active punishments
 
 # --- Help: short descriptions and details --------------------------------------
 help-section: Admin
+help-page-punish: Punish
+help-page-look-up: Look up
 help-ban: Ban a player
-help-ban-details: "Without a time the ban is permanent.{nl}#template picks reason and time.{nl}-s: silent, -f: a name that never joined.{nl}Example: /ban Steve 7d griefing"
-help-tempban: Ban a player for a time
-help-ipban: Ban an IP address
+help-ban-details: "Without a time the ban is permanent.{nl}#template picks reason and time.{nl}-s: silent, only staff see it.{nl}-f: a name that never joined.{nl}Example: /ban Steve 7d griefing"
+help-tempban: Ban for a time
+help-tempban-details: "-s: silent, only staff see it.{nl}-f: a name that never joined."
+help-ipban: Ban an address
 help-ipban-details: A player name bans the player's last address.{nl}IPv6 addresses are banned by /64.
 help-mute: Mute a player
-help-tempmute: Mute a player for a time
-help-ipmute: Mute an IP address
+help-mute-details: "-s: silent, only staff see it.{nl}-f: a name that never joined."
+help-tempmute: Mute for a time
+help-tempmute-details: "-s: silent, only staff see it.{nl}-f: a name that never joined."
+help-ipmute: Mute an address
 help-warn: Warn a player
-help-warn-details: Enough active warnings bring the punishment set in [warnings] of the config.
+help-warn-details: Enough active warnings bring the punishment{nl}set in [warnings] of the config.
 help-kick: Kick a player
 help-unban: Lift a ban
-help-unbanip: Lift an IP ban
+help-unbanip: Lift an address ban
 help-unmute: Lift a mute
 help-unwarn: Lift a warning
-help-history: Punishments of a player or address
+help-history: Punishments of a player
 help-warns: Active warnings of a player
 help-banlist: Active bans
 help-mutelist: Active mutes
@@ -181,7 +186,7 @@ help-staffhistory: Punishments given by staff
 help-info: One punishment in detail
 help-reload: Reload config and messages
 help-import: Import the server's ban lists
-help-purge: Forget a player's IP addresses
+help-purge: Forget a player's addresses
 help-purge-details: For data protection requests (GDPR).{nl}The punishments themselves stay.
 help-version: Version and database status
 

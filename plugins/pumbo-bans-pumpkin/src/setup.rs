@@ -55,6 +55,16 @@ pub const LANG: Bundle = Bundle {
 /// Every message bundle, in load order.
 pub const BUNDLES: [Bundle; 3] = [COMMON, pumbo_bans_core::LANG, LANG];
 
+/// The chat look on Pumpkin: short commands switched off in the config,
+/// permissions as Pumpkin writes them.
+pub fn look(cfg: &pumbo_bans_core::BansCfg) -> pumbo_bans_core::look::Look {
+    pumbo_bans_core::look::Look {
+        node: pumpkin_node,
+        disabled: cfg.commands.names.disabled.clone(),
+        ..pumbo_bans_core::look::Look::default()
+    }
+}
+
 /// Pumpkin only accepts permission nodes in the plugin's namespace, so the
 /// shared node `pumbo.bans.<action>` is registered as `pumbobans:<action>`.
 pub fn pumpkin_node(node: &str) -> String {

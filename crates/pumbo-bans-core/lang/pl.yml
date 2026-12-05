@@ -109,22 +109,27 @@ admin-active: Aktywne kary
 
 # --- Pomoc: krótkie opisy i szczegóły ------------------------------------------
 help-section: Admin
-help-ban: Ban gracza
-help-ban-details: "Bez czasu ban jest na stałe.{nl}#szablon wybiera powód i czas.{nl}-s: po cichu, -f: nick, którego nie było na serwerze.{nl}Przykład: /ban Steve 7d griefing"
-help-tempban: Ban gracza na czas
-help-ipban: Ban adresu IP
+help-page-punish: Kary
+help-page-look-up: Podgląd
+help-ban: Zbanuj gracza
+help-ban-details: "Bez czasu ban jest na stałe.{nl}#szablon wybiera powód i czas.{nl}-s: po cichu, widzi tylko obsługa.{nl}-f: nick, którego nie było na serwerze.{nl}Przykład: /ban Steve 7d griefing"
+help-tempban: Zbanuj na czas
+help-tempban-details: "-s: po cichu, widzi tylko obsługa.{nl}-f: nick, którego nie było na serwerze."
+help-ipban: Zbanuj adres
 help-ipban-details: Nick gracza banuje jego ostatni adres.{nl}Adresy IPv6 są banowane całą siecią /64.
-help-mute: Wyciszenie gracza
-help-tempmute: Wyciszenie gracza na czas
-help-ipmute: Wyciszenie adresu IP
-help-warn: Ostrzeżenie dla gracza
-help-warn-details: Po kilku aktywnych ostrzeżeniach przychodzi kara z sekcji [warnings] configu.
-help-kick: Wyrzucenie gracza
-help-unban: Zdjęcie bana
-help-unbanip: Zdjęcie bana na IP
-help-unmute: Zdjęcie wyciszenia
-help-unwarn: Zdjęcie ostrzeżenia
-help-history: Kary gracza albo adresu
+help-mute: Wycisz gracza
+help-mute-details: "-s: po cichu, widzi tylko obsługa.{nl}-f: nick, którego nie było na serwerze."
+help-tempmute: Wycisz na czas
+help-tempmute-details: "-s: po cichu, widzi tylko obsługa.{nl}-f: nick, którego nie było na serwerze."
+help-ipmute: Wycisz adres
+help-warn: Ostrzeż gracza
+help-warn-details: Po kilku aktywnych ostrzeżeniach przychodzi kara{nl}z sekcji [warnings] configu.
+help-kick: Wyrzuć gracza
+help-unban: Zdejmij bana
+help-unbanip: Zdejmij ban adresu
+help-unmute: Zdejmij wyciszenie
+help-unwarn: Zdejmij ostrzeżenie
+help-history: Kary gracza
 help-warns: Aktywne ostrzeżenia gracza
 help-banlist: Aktywne bany
 help-mutelist: Aktywne wyciszenia
@@ -132,8 +137,8 @@ help-check: Czy gracz ma bana albo wyciszenie
 help-alts: Konta dzielące adres
 help-staffhistory: Kary nałożone przez obsługę
 help-info: Szczegóły jednej kary
-help-reload: Przeładowanie configu i komunikatów
-help-import: Import list banów serwera
-help-purge: Usunięcie adresów IP gracza
+help-reload: Przeładuj config i komunikaty
+help-import: Importuj listy banów serwera
+help-purge: Zapomnij adresy gracza
 help-purge-details: Na żądanie usunięcia danych (RODO).{nl}Same kary zostają.
 help-version: Wersja i stan bazy

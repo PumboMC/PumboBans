@@ -2,6 +2,12 @@
 
 All notable changes to PumboBans, one section per release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- New chat look, the same as PumboPerms in PumboBans' own colours: replies and staff notifications start with `[PB]`, and the help is one panel per page: punishments on the first, looking up and administration on the second. A command word has the colour of its punishment, and a click types the short command (`/ban `).
+
 ## [0.1.4-beta] - 2026-11-11
 
 ### Fixed

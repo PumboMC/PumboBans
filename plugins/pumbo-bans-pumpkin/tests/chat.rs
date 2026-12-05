@@ -85,7 +85,10 @@ fn engine(code: &str) -> Engine {
     assert!(w.is_empty(), "{w:?}");
     let (lang, w) = Lang::load(&BUNDLES, code, None);
     assert!(w.is_empty(), "{w:?}");
-    Engine::new(cfg, Langs::single(lang), Ok(BansStore::in_memory()), "Pumpkin 0.2.2 (MC 26.3)").0
+    let look = pumbo_bans_pumpkin::setup::look(&cfg);
+    let mut engine = Engine::new(cfg, Langs::single(lang), Ok(BansStore::in_memory()), "Pumpkin 0.2.2 (MC 26.3)").0;
+    engine.look = look;
+    engine
 }
 
 fn admin(e: &Engine) -> Sender {

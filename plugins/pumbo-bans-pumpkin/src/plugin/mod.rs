@@ -95,7 +95,9 @@ impl Plugin for PumboBans {
             host::warn(&format!("PumboBans: config: {w}"));
         }
         let store = Store::open(format!("{dir}/{}.redb", pumbo_bans_core::ID)).and_then(BansStore::new);
-        let (engine, problems) = Engine::new(cfg, langs, store, &setup::api_label());
+        let look = setup::look(&cfg);
+        let (mut engine, problems) = Engine::new(cfg, langs, store, &setup::api_label());
+        engine.look = look;
         for p in &problems {
             // Fail closed: without the database nobody gets in (unless configured otherwise).
             host::error(&format!("PumboBans: {p}"));

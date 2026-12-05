@@ -10,7 +10,6 @@ use std::collections::BTreeSet;
 use std::net::IpAddr;
 
 use pumbo_common::command::{Commands, Dispatch, Sub, permission};
-use pumbo_common::help::Help;
 use pumbo_common::id::{Uuid, is_java_name, name_key, parse_ip};
 use pumbo_common::lang::Lang;
 use pumbo_common::rich::{Click, Line, Segment, Text};
@@ -102,7 +101,7 @@ pub fn tree() -> Commands<Action> {
         .with(s("warns", "warns", Warns, "<player>", 1, "help-warns").aliases(&["warnings"]))
         .with(s("banlist", "banlist", BanList, "[page]", 0, "help-banlist").aliases(&["bans"]))
         .with(s("mutelist", "mutelist", MuteList, "[page]", 0, "help-mutelist").aliases(&["mutes"]))
-        .with(s("check", "check", Check, "<player>", 1, "help-check").aliases(&["checkban", "checkmute"]))
+        .with(s("check", "check", Check, "<player|ip>", 1, "help-check").aliases(&["checkban", "checkmute"]))
         .with(s("alts", "alts", Alts, "<player>", 1, "help-alts").aliases(&["dupeip"]))
         .with(
             s("staffhistory", "staffhistory", StaffHistory, "<staff> [page]", 1, "help-staffhistory")
@@ -226,50 +225,56 @@ impl Ctx<'_> {
     }
 }
 
-/// The help of PumboBans for the sender.
-pub fn help(lang: &Lang, sender: &Sender, page: usize) -> Text {
-    let help = Help::from_commands("PumboBans", style::accent::BANS, &tree(), lang)
-        .version(env!("CARGO_PKG_VERSION"))
-        .section(lang.get("help-section"));
-    if sender.console { help.console(lang, |n| sender.has(n)) } else { help.chat(lang, page, |n| sender.has(n)) }
+/// The help of PumboBans for the sender ([`crate::look::help`]).
+pub fn help(engine: &Engine, lang: &Lang, sender: &Sender, page: usize) -> Text {
+    crate::look::help(&engine.look, lang, sender, page)
 }
 
 /// Runs `args` (the subcommand and its arguments) and returns what to do.
+/// Replies and staff notifications are admin replies ([`crate::look::Look::dress`]).
 pub fn run(engine: &mut Engine, args: &[String], ctx: &Ctx<'_>) -> Effects {
-    let mut fx = Effects::default();
     let lang = engine.lang_for(ctx.sender.locale.as_deref()).clone();
+    let fx = answer(engine, &lang, args, ctx);
+    engine.look.dress(&lang, ctx.sender.console, fx)
+}
+
+fn answer(engine: &mut Engine, lang: &Lang, args: &[String], ctx: &Ctx<'_>) -> Effects {
+    let mut fx = Effects::default();
     let t = tree();
+    let light = engine.look.ui.palette.light;
+    let help_line = format!("{} help", engine.look.root);
     match t.dispatch(args, |node| ctx.sender.has(node)) {
-        Dispatch::Help { page } => fx.reply(help(&lang, ctx.sender, page)),
+        Dispatch::Help { page } => fx.reply(help(engine, lang, ctx.sender, page)),
         Dispatch::Unknown { name } => {
             // `/pumbobans 2` pages through the help.
             match name.parse::<usize>() {
-                Ok(page) => fx.reply(help(&lang, ctx.sender, page)),
-                Err(_) => fx.reply(style::unknown_subcommand(&lang, style::accent::BANS, &name, &t.help_line())),
+                Ok(page) => fx.reply(help(engine, lang, ctx.sender, page)),
+                Err(_) => fx.reply(style::unknown_subcommand(lang, light, &name, &help_line)),
             }
         }
-        Dispatch::NoPermission { .. } => fx.reply(style::error(&lang, "command-no-permission", &Args::new())),
+        Dispatch::NoPermission { .. } => fx.reply(style::error(lang, "command-no-permission", &Args::new())),
         Dispatch::Usage { .. } => {
             let first = args.first().map(|a| a.to_lowercase()).unwrap_or_default();
             if let Some(sub) = t.subs().iter().find(|s| s.name == first || s.aliases.contains(&first.as_str())) {
-                fx.reply(style::usage(&lang, style::accent::BANS, &usage_line(&t, sub, ctx)));
+                fx.reply(style::usage(lang, light, &usage_line(engine, sub, ctx)));
             }
         }
         Dispatch::Run { sub, args: rest } => {
-            let usage = style::usage(&lang, style::accent::BANS, &usage_line(&t, sub, ctx));
-            let mut c = Cmd { engine, lang: &lang, ctx, fx: &mut fx, usage };
+            let usage = style::usage(lang, light, &usage_line(engine, sub, ctx));
+            let mut c = Cmd { engine, lang, ctx, fx: &mut fx, usage };
             c.run(sub.handler, rest);
         }
     }
     fx
 }
 
-/// `/ban <player> ...` when typed as a short command, `/pumbobans ban ...` otherwise.
-fn usage_line(t: &Commands<Action>, sub: &Sub<Action>, ctx: &Ctx<'_>) -> String {
-    match ctx.label {
-        Some(label) => format!("/{label} {}", sub.usage).trim_end().to_string(),
-        None => t.usage(sub),
-    }
+/// `/ban <player> ...` when typed as a short command, `/pb ban ...` otherwise.
+fn usage_line(engine: &Engine, sub: &Sub<Action>, ctx: &Ctx<'_>) -> String {
+    let line = match ctx.label {
+        Some(label) => format!("/{label} {}", sub.usage),
+        None => format!("{} {} {}", engine.look.root, sub.name, sub.usage),
+    };
+    line.trim_end().to_string()
 }
 
 /// Command arguments with `-s` / `-f` taken out.
@@ -368,7 +373,12 @@ impl Cmd<'_, '_> {
                     (self.lang.get("admin-database"), db),
                     (self.lang.get("admin-active"), style::number(self.lang, e.active_count(self.ctx.now) as u64)),
                 ];
-                self.fx.reply(style::version("PumboBans", style::accent::BANS, env!("CARGO_PKG_VERSION"), rows));
+                self.fx.reply(style::version(
+                    "PumboBans",
+                    self.engine.look.ui.palette.light,
+                    env!("CARGO_PKG_VERSION"),
+                    rows,
+                ));
             }
         }
     }
@@ -1086,7 +1096,7 @@ mod tests {
 
     const T0: u64 = 1_800_000_000_000;
     const ADMIN: Uuid = Uuid(1000);
-    const PREFIX: Bundle = Bundle { name: "test", files: &[("en", "prefix: \"[B] \"")] };
+    const PREFIX: Bundle = Bundle { name: "test", files: &[("en", "prefix: \"[PB] \"")] };
 
     fn engine_with(cfg: &str) -> Engine {
         let (cfg, w) = load::<BansCfg>(cfg);
@@ -1129,8 +1139,8 @@ mod tests {
         let mut e = engine_with("");
         let players = [online(1, "Steve", "1.1.1.1")];
         let fx = exec(&mut e, &admin(), &players, "ban Steve 1d griefing the spawn", T0);
-        assert_eq!(text(&fx), "[B] Punished Steve for 1 day (temporary ban #1)");
-        assert_eq!(notice(&fx), "[B] Admin banned Steve for 1 day: griefing the spawn (temporary ban #1)");
+        assert_eq!(text(&fx), "[PB] Punished Steve for 1 day (temporary ban #1)");
+        assert_eq!(notice(&fx), "[PB] Admin banned Steve for 1 day: griefing the spawn (temporary ban #1)");
         assert_eq!(fx.kicks(), vec![Uuid(1)]);
         assert!(fx.0.iter().any(|f| matches!(f, Effect::Notify { except: Some(ADMIN), silent: false, .. })));
         assert!(fx.0.iter().any(|f| matches!(f, Effect::Log(l) if l.starts_with("Admin banned Steve"))));
@@ -1144,7 +1154,7 @@ mod tests {
         let fx = exec(&mut e, &admin(), &players, "ban Steve", T0);
         assert!(text(&fx).contains("already has an active temporary ban (#1)"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "unban Steve", T0 + 5);
-        assert_eq!(text(&fx), "[B] Admin lifted a punishment of Steve (temporary ban #1)");
+        assert_eq!(text(&fx), "[PB] Admin lifted a punishment of Steve (temporary ban #1)");
         let fx = exec(&mut e, &admin(), &[], "history Steve", T0 + 6);
         let t = text(&fx);
         assert!(t.contains("Punishments of Steve (1, page 1/1)") && t.contains("lifted by Admin"), "{t}");
@@ -1156,7 +1166,7 @@ mod tests {
         let fx = exec(&mut e, &admin(), &[], "ban Nobody", T0);
         assert!(text(&fx).contains("has never joined"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "ban Nobody -f hacking -s", T0);
-        assert_eq!(notice(&fx), "[B] [silent] Admin banned Nobody permanently: hacking (ban #1)");
+        assert_eq!(notice(&fx), "[PB] [silent] Admin banned Nobody permanently: hacking (ban #1)");
         assert!(fx.0.iter().any(|f| matches!(f, Effect::Notify { silent: true, .. })));
         assert!(matches!(e.check_login(Uuid(5), "nobody", None, T0), crate::engine::LoginDecision::Deny { .. }));
     }
@@ -1172,7 +1182,7 @@ mod tests {
         let fx = run(&mut e, &args("tempban Steve"), &ctx);
         assert!(text(&fx).contains("Usage: /tempban <player> <time>"), "{}", text(&fx));
         let fx = exec(&mut e, &admin(), &[], "tempban", T0);
-        assert!(text(&fx).contains("Usage: /pumbobans tempban <player> <time>"), "{}", text(&fx));
+        assert!(text(&fx).contains("Usage: /pb tempban <player> <time>"), "{}", text(&fx));
     }
 
     #[test]
@@ -1314,12 +1324,11 @@ mod tests {
         }
         let fx = exec(&mut e, &admin(), &[], "history Steve 2", T0);
         let Some(Effect::Reply(t)) = fx.0.first() else { panic!("{fx:?}") };
-        let last = t.lines.last().unwrap();
-        assert_eq!(last.plain(), "◀ 2/4 ▶");
+        let last = t.lines.iter().find(|l| l.plain().contains("◀ 2/4 ▶")).unwrap();
         let next = last.segments.last().unwrap();
         assert_eq!(next.click, Some(Click::Run("/pumbobans history Steve 3".into())));
-        let first_entry = t.lines.get(1).unwrap().segments.first().unwrap();
-        assert_eq!(first_entry.click, Some(Click::Suggest("/pumbobans info #5".into())));
+        let first_entry = t.lines.get(1).unwrap().segments.iter().find_map(|s| s.click.clone());
+        assert_eq!(first_entry, Some(Click::Suggest("/pumbobans info #5".into())));
     }
 
     #[test]
@@ -1327,12 +1336,12 @@ mod tests {
         let mut e = engine_with("");
         let fx = exec(&mut e, &admin(), &[], "help", T0);
         let t = text(&fx);
-        let header = format!("PumboBans {} · Admin   /pumbobans /pb", env!("CARGO_PKG_VERSION"));
+        let header = format!("PumboBans {} · /pb", env!("CARGO_PKG_VERSION"));
         assert!(t.contains(&header) && t.contains("ban <player>"), "{t}");
-        assert!(t.contains("1/3"), "{t}");
+        assert!(t.contains("Punish  ◀ 1/2 ▶"), "{t}");
         let fx = exec(&mut e, &Sender::console(), &[], "", T0);
         let t = text(&fx);
-        assert!(t.contains("staffhistory") && t.contains("version") && !t.contains("1/3"), "{t}");
+        assert!(t.contains("staffhistory") && t.contains("version") && !t.contains("1/2"), "{t}");
         let nobody = Sender::player(Uuid(9), "Nobody", BTreeSet::new(), None);
         let fx = exec(&mut e, &nobody, &[], "help", T0);
         assert!(!text(&fx).contains("ban <player>"), "{}", text(&fx));

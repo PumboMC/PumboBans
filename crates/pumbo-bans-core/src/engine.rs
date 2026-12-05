@@ -188,6 +188,8 @@ pub struct Engine {
     pub storage_error: Option<String>,
     /// Human-readable platform, e.g. "Pumpkin 0.2.1 / MC 26.3".
     pub platform: String,
+    /// The chat look on this platform.
+    pub look: crate::look::Look,
 }
 
 impl Engine {
@@ -207,8 +209,9 @@ impl Engine {
                 (None, Some(e.0))
             }
         };
+        let look = crate::look::Look::default();
         let mut engine =
-            Engine { cfg, langs, store, active: BTreeMap::new(), storage_error, platform: platform.to_string() };
+            Engine { cfg, langs, store, active: BTreeMap::new(), storage_error, platform: platform.to_string(), look };
         if let Some(store) = &engine.store {
             match store.active() {
                 Ok((list, damaged)) => {
