@@ -1046,6 +1046,12 @@ mod tests {
         fx.replies().join("\n")
     }
 
+    /// The replies with one space for every run of spaces and line breaks, so
+    /// a line the chat look cut in parts reads whole.
+    fn joined(fx: &Effects) -> String {
+        text(fx).split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     /// The staff notification of the first placed punishment.
     fn notice(fx: &Effects) -> String {
         fx.0.iter()
@@ -1130,7 +1136,7 @@ mod tests {
             exec(&mut e, &admin(), &players, "warn Steve language", T0);
         }
         let fx = exec(&mut e, &admin(), &players, "warn Steve language", T0);
-        let t = text(&fx);
+        let t = joined(&fx);
         assert!(t.contains("Steve reached 3 warnings: temporary mute for 1 hour · #5"), "{t}");
         assert!(
             fx.0.iter().any(|f| matches!(f, Effect::Tell { message, .. } if message.plain().contains("■■■ 3 of 3")))
@@ -1199,7 +1205,7 @@ mod tests {
         let fx = exec(&mut e, &admin(), &[], "ban Steve #cheating fly", T0);
         assert!(notice(&fx).contains("for 7 days · Cheating (fly)"), "{}", notice(&fx));
         let fx = exec(&mut e, &admin(), &[], "mute Steve #nope", T0);
-        let t = text(&fx);
+        let t = joined(&fx);
         assert!(t.contains("There is no template #nope. Templates: #cheating, #spam, #griefing"), "{t}");
     }
 

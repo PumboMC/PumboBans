@@ -1,4 +1,5 @@
 # PumboBans on PumboProx: messages of the platform layer (English).
-# In front of messages to players; empty: an indent and a dot in the colour of
-# the punishment. Replies and staff notifications always start with [PB].
+# In front of replies, staff notifications and messages to players; empty: an
+# indent and a dot, for a punished player in the colour of the punishment.
+# Every line of a panel starts with [PB].
 prefix: ""

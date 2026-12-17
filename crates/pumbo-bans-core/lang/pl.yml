@@ -1,5 +1,5 @@
 # Komunikaty PumboBans (polski).
-# Odpowiedzi dostają znacznik [PB], komunikaty do graczy kropkę, a jedne i drugie
+# Odpowiedzi, powiadomienia obsługi i komunikaty do graczy dostają kropkę i
 # kolor tonu od wtyczki (zielony sukces, czerwony błąd, żółte ostrzeżenie, szara
 # informacja), więc pisze się je bez nich. W komunikacie o karze wtyczka koloruje
 # wartości na biało, a czasownik w kolorze kary, i dokłada powód i numer; klik

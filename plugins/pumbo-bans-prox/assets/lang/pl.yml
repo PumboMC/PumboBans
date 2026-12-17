@@ -45,7 +45,7 @@ number-separator: " "
 
 # --- bans ---
 # Komunikaty PumboBans (polski).
-# Odpowiedzi dostają znacznik [PB], komunikaty do graczy kropkę, a jedne i drugie
+# Odpowiedzi, powiadomienia obsługi i komunikaty do graczy dostają kropkę i
 # kolor tonu od wtyczki (zielony sukces, czerwony błąd, żółte ostrzeżenie, szara
 # informacja), więc pisze się je bez nich. W komunikacie o karze wtyczka koloruje
 # wartości na biało, a czasownik w kolorze kary, i dokłada powód i numer; klik
@@ -215,7 +215,8 @@ help-version: Wersja i stan bazy
 
 # --- bans-prox ---
 # PumboBans na PumboProx: komunikaty warstwy platformy (polski).
-# Przed komunikatami do graczy; pusty: wcięcie i kropka w kolorze kary.
-# Odpowiedzi i powiadomienia obsługi zawsze zaczynają się od [PB].
+# Przed odpowiedziami, powiadomieniami obsługi i komunikatami do graczy; pusty:
+# wcięcie i kropka, u ukaranego gracza w kolorze kary. Każda linia panelu
+# zaczyna się od [PB].
 prefix: ""
 

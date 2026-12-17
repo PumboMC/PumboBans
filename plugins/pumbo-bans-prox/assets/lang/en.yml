@@ -45,13 +45,13 @@ number-separator: ","
 
 # --- bans ---
 # PumboBans messages (English).
-# Replies get the [PB] tag, messages to players a dot, and both the colour of
-# their tone from the plugin (green success, red error, yellow warning, grey
-# information), so they are written without either. In a message about a
-# punishment the plugin colours the values white and the verb in the colour of
-# the punishment, and adds the reason and the number; a click shows the
-# punishment. Screens (ban and kick) are shown as written. {nl} starts a new
-# line. An empty value disables a message.
+# Replies, staff notifications and messages to players get a dot and the
+# colour of their tone from the plugin (green success, red error, yellow
+# warning, grey information), so they are written without either. In a message
+# about a punishment the plugin colours the values white and the verb in the
+# colour of the punishment, and adds the reason and the number; a click shows
+# the punishment. Screens (ban and kick) are shown as written. {nl} starts a
+# new line. An empty value disables a message.
 
 # --- Screens of the punished player (shown when the connection is closed) --------
 screen-ban: "&#ff5470&lYou are banned from this server{nl}{nl}&#f0b6f2Reason: &f{reason}{nl}&#f0b6f2Banned by: &f{operator}{nl}&#f0b6f2Time left: &f{remaining}{nl}&#f0b6f2Until: &f{expires}{nl}&#f0b6f2Punishment ID: &f#{id}{appeal}"
@@ -216,7 +216,8 @@ help-version: Version and database status
 
 # --- bans-prox ---
 # PumboBans on PumboProx: messages of the platform layer (English).
-# In front of messages to players; empty: an indent and a dot in the colour of
-# the punishment. Replies and staff notifications always start with [PB].
+# In front of replies, staff notifications and messages to players; empty: an
+# indent and a dot, for a punished player in the colour of the punishment.
+# Every line of a panel starts with [PB].
 prefix: ""
 

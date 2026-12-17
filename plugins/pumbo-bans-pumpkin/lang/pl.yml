@@ -1,4 +1,5 @@
 # PumboBans na Pumpkinie: komunikaty warstwy platformy (polski).
-# Przed komunikatami do graczy; pusty: wcięcie i kropka w kolorze kary.
-# Odpowiedzi i powiadomienia obsługi zawsze zaczynają się od [PB].
+# Przed odpowiedziami, powiadomieniami obsługi i komunikatami do graczy; pusty:
+# wcięcie i kropka, u ukaranego gracza w kolorze kary. Każda linia panelu
+# zaczyna się od [PB].
 prefix: ""
