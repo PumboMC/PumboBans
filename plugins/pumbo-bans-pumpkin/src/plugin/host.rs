@@ -1,6 +1,11 @@
-//! Thin helpers over the Pumpkin plugin API (the same calls exist in Pumpkin
-//! 0.2.1, 0.2.0, 0.1.0-dev and the source build with the Pumbo hooks), and carrying
-//! out the core's effects.
+//! Thin helpers over the Pumpkin plugin API (API 0.2 of Pumpkin 0.3.0), and
+//! carrying out the core's effects.
+//!
+//! The helpers that make an `async` host call are `async` too: while one waits,
+//! the server can run other code of this plugin, so none of them may be called
+//! with the plugin state taken (see `state`).
+
+use std::sync::{Arc, Mutex};
 
 use pumbo_bans_core::commands::Online;
 use pumbo_bans_core::effects::{AdminRequest, Audience, Effect};
@@ -9,41 +14,41 @@ use pumbo_common::id::{Uuid, parse_ip};
 use pumbo_common::rich::{Click, Segment, Text};
 use pumbo_common::text::{Color, Named};
 
-pub use crate::papi::command::{
+pub use pumpkin_plugin_api::command::{
     Arg, ArgumentType, Command, CommandError, CommandNode, CommandSender, CommandSuggestion, CommandSuggestions,
     ConsumedArgs, StringType, SuggestionRequest,
 };
-pub use crate::papi::commands::{CommandHandler, CommandSuggestionHandler};
-pub use crate::papi::common::{NamedColor, RgbColor};
-pub use crate::papi::events::{
-    AsyncPlayerPreLoginEvent, EventData, EventHandler, EventPriority, PlayerChatEvent, PlayerCommandSendEvent,
+pub use pumpkin_plugin_api::commands::{CommandHandler, CommandSuggestionHandler};
+pub use pumpkin_plugin_api::common::{NamedColor, RgbColor};
+pub use pumpkin_plugin_api::events::{
+    AsyncPlayerPreLoginEvent, EventHandler, EventPriority, EventRef, PlayerChatEvent, PlayerCommandPreprocessEvent,
     PlayerJoinEvent,
 };
-pub use crate::papi::logging::{LogLevel, log};
-pub use crate::papi::permission::{Permission, PermissionDefault, PermissionLevel};
-pub use crate::papi::player::{BedrockDisconnectReason, BedrockKickOptions, JavaKickOptions, SocketTeardownPolicy};
-pub use crate::papi::text::TextComponent;
-pub use crate::papi::{Context, Player, Plugin, PluginMetadata, Server, permissions, register_plugin};
+pub use pumpkin_plugin_api::logging::{LogLevel, log};
+pub use pumpkin_plugin_api::permission::{Permission, PermissionDefault, PermissionLevel};
+pub use pumpkin_plugin_api::player::{
+    BedrockDisconnectReason, BedrockKickOptions, JavaKickOptions, SocketTeardownPolicy,
+};
+pub use pumpkin_plugin_api::scheduler;
+pub use pumpkin_plugin_api::text::TextComponent;
+pub use pumpkin_plugin_api::{Context, Player, Plugin, PluginMetadata, Server, permissions, register_plugin};
 
 use crate::setup::pumpkin_node;
 
-thread_local! {
-    /// The server handle from `on_load`, for calls that do not get one
-    /// (inter-plugin messages).
-    static SERVER: std::cell::RefCell<Option<Server>> = const { std::cell::RefCell::new(None) };
+/// The server handle from `on_load`, for calls that do not get one
+/// (inter-plugin messages). A shared handle, so a call is awaited with the
+/// lock released.
+static SERVER: Mutex<Option<Arc<Server>>> = Mutex::new(None);
+
+pub fn remember_server(server: Option<Server>) {
+    if let Ok(mut g) = SERVER.try_lock() {
+        *g = server.map(Arc::new);
+    }
 }
 
-pub fn remember_server(server: Server) {
-    SERVER.with(|s| {
-        if let Ok(mut g) = s.try_borrow_mut() {
-            *g = Some(server);
-        }
-    });
-}
-
-/// Runs `f` with the remembered server handle (shared borrow, so nested calls work).
-pub fn with_server<R>(f: impl FnOnce(&Server) -> R) -> Option<R> {
-    SERVER.with(|s| s.try_borrow().ok().and_then(|g| g.as_ref().map(f)))
+/// The remembered server handle.
+pub fn server() -> Option<Arc<Server>> {
+    SERVER.try_lock().ok().and_then(|g| g.clone())
 }
 
 pub fn info(msg: &str) {
@@ -136,9 +141,9 @@ pub fn uuid_of(player: &Player) -> Uuid {
     Uuid::from_high_low(id.high, id.low)
 }
 
-pub fn api_uuid(u: Uuid) -> crate::papi::uuid::Uuid {
+pub fn api_uuid(u: Uuid) -> pumpkin_plugin_api::uuid::Uuid {
     let (high, low) = u.high_low();
-    crate::papi::uuid::Uuid { high, low }
+    pumpkin_plugin_api::uuid::Uuid { high, low }
 }
 
 pub fn send(player: &Player, t: &Text) {
@@ -147,47 +152,57 @@ pub fn send(player: &Player, t: &Text) {
     }
 }
 
-pub fn kick(player: &Player, screen: &Text) {
+pub async fn kick(player: &Player, screen: &Text) {
     if let Some(java) = player.as_java() {
         java.kick(JavaKickOptions {
             reason: component(screen),
             log_to_console: false,
             teardown_policy: SocketTeardownPolicy::Graceful,
-        });
+        })
+        .await;
     } else if let Some(bedrock) = player.as_bedrock() {
         let plain = screen.plain();
-        bedrock.kick(&BedrockKickOptions {
-            reason: BedrockDisconnectReason::Kicked,
-            message: plain.clone(),
-            skip_message: false,
-            filtered_message: plain,
-            log_to_console: false,
-            teardown_policy: SocketTeardownPolicy::Graceful,
-        });
+        bedrock
+            .kick(BedrockKickOptions {
+                reason: BedrockDisconnectReason::Kicked,
+                message: plain.clone(),
+                skip_message: false,
+                filtered_message: plain,
+                log_to_console: false,
+                teardown_policy: SocketTeardownPolicy::Graceful,
+            })
+            .await;
     }
 }
 
 /// Snapshot of the online players. `exempt_for` names players whose
 /// exemption permissions are checked (the command's target).
-pub fn online(server: &Server, exempt_for: &[String]) -> Vec<Online> {
-    server
-        .get_all_players()
-        .into_iter()
-        .map(|p| {
-            let name = p.get_name();
-            let exempt =
-                if exempt_for.iter().any(|t| t.eq_ignore_ascii_case(&name)) { exemptions(&p) } else { Vec::new() };
-            Online { uuid: uuid_of(&p), ip: parse_ip(&p.get_ip()), locale: Some(p.get_locale()), name, exempt }
-        })
-        .collect()
+pub async fn online(server: &Server, exempt_for: &[String]) -> Vec<Online> {
+    let mut online = Vec::new();
+    for p in server.get_all_players() {
+        let name = p.get_name();
+        let exempt =
+            if exempt_for.iter().any(|t| t.eq_ignore_ascii_case(&name)) { exemptions(&p).await } else { Vec::new() };
+        online.push(Online {
+            uuid: uuid_of(&p),
+            ip: parse_ip(&p.get_ip()),
+            locale: Some(p.get_locale()),
+            name,
+            exempt,
+        });
+    }
+    online
 }
 
 /// Exemption permissions a player has right now.
-pub fn exemptions(player: &Player) -> Vec<pumbo_bans_core::Kind> {
-    pumbo_bans_core::Kind::ALL
-        .into_iter()
-        .filter(|k| player.has_permission(&pumpkin_node(&pumbo_bans_core::commands::exempt_node(*k))))
-        .collect()
+pub async fn exemptions(player: &Player) -> Vec<pumbo_bans_core::Kind> {
+    let mut exempt = Vec::new();
+    for k in pumbo_bans_core::Kind::ALL {
+        if player.has_permission(pumpkin_node(&pumbo_bans_core::commands::exempt_node(k))).await {
+            exempt.push(k);
+        }
+    }
+    exempt
 }
 
 /// Where replies of a command go.
@@ -213,14 +228,14 @@ impl Sink<'_> {
 }
 
 /// Carries out effects. Admin requests are returned for the caller.
-pub fn apply(server: &Server, sink: &Sink<'_>, effects: Vec<Effect>) -> Vec<AdminRequest> {
+pub async fn apply(server: &Server, sink: &Sink<'_>, effects: Vec<Effect>) -> Vec<AdminRequest> {
     let mut admin = Vec::new();
     for e in effects {
         match e {
             Effect::Reply(t) => sink.send(&t),
             Effect::Kick { uuid, screen } => {
                 if let Some(p) = server.get_player_by_uuid(api_uuid(uuid)) {
-                    kick(&p, &screen);
+                    kick(&p, &screen).await;
                 }
             }
             Effect::Tell { uuid, message } => {
@@ -228,7 +243,9 @@ pub fn apply(server: &Server, sink: &Sink<'_>, effects: Vec<Effect>) -> Vec<Admi
                     send(&p, &message);
                 }
             }
-            Effect::Notify { message, silent, except, audience } => notify(server, &message, silent, except, audience),
+            Effect::Notify { message, silent, except, audience } => {
+                notify(server, &message, silent, except, audience).await;
+            }
             Effect::Log(line) => info(&format!("PumboBans: {line}")),
             Effect::Admin(req) => admin.push(req),
             // Pumpkin has no events between plugins yet (spec §18).
@@ -239,7 +256,7 @@ pub fn apply(server: &Server, sink: &Sink<'_>, effects: Vec<Effect>) -> Vec<Admi
 }
 
 /// Sends a staff message to everyone online with the notify permission.
-pub fn notify(server: &Server, message: &Text, silent: bool, except: Option<Uuid>, audience: Audience) {
+pub async fn notify(server: &Server, message: &Text, silent: bool, except: Option<Uuid>, audience: Audience) {
     let id = pumbo_bans_core::ID;
     let node = match audience {
         Audience::Punishments => pumpkin_node(&permission(id, "notify")),
@@ -250,7 +267,7 @@ pub fn notify(server: &Server, message: &Text, silent: bool, except: Option<Uuid
         if Some(uuid_of(&p)) == except {
             continue;
         }
-        if p.has_permission(&node) && (!silent || p.has_permission(&silent_node)) {
+        if p.has_permission(node.clone()).await && (!silent || p.has_permission(silent_node.clone()).await) {
             send(&p, message);
         }
     }

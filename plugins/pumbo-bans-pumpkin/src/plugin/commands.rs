@@ -26,7 +26,7 @@ pub struct Handler {
 }
 
 impl CommandHandler for Handler {
-    fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+    async fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
         let raw = match args.get_value("args") {
             Arg::Simple(s) | Arg::Msg(s) => s,
             _ => String::new(),
@@ -35,31 +35,36 @@ impl CommandHandler for Handler {
         if let Some(sub) = self.sub {
             words.insert(0, sub.to_string());
         }
-        run(&sender, &server, self.label, &words);
+        run(&sender, &server, self.label, &words).await;
         Ok(1)
     }
 }
 
 /// Permission nodes the sender has (all of them for the console).
-fn sender_info(sender: &CommandSender) -> Sender {
+async fn sender_info(sender: &CommandSender) -> Sender {
     let Some(player) = sender.as_player() else { return Sender::console() };
-    sender_of(&player)
+    sender_of(&player).await
 }
 
-fn sender_of(player: &Player) -> Sender {
+async fn sender_of(player: &Player) -> Sender {
     let nodes = state::with(|s| commands::permission_nodes(&s.engine)).unwrap_or_default();
-    let granted: BTreeSet<String> = nodes.into_iter().filter(|n| player.has_permission(&pumpkin_node(n))).collect();
+    let mut granted = BTreeSet::new();
+    for n in nodes {
+        if player.has_permission(pumpkin_node(&n)).await {
+            granted.insert(n);
+        }
+    }
     Sender::player(host::uuid_of(player), &player.get_name(), granted, Some(player.get_locale()))
 }
 
-fn online_for(server: &Server, words: &[String]) -> Vec<Online> {
+async fn online_for(server: &Server, words: &[String]) -> Vec<Online> {
     let targets: Vec<String> = words.iter().take(2).cloned().collect();
-    host::online(server, &targets)
+    host::online(server, &targets).await
 }
 
-pub fn run(sender: &CommandSender, server: &Server, label: Option<&'static str>, words: &[String]) {
-    let who = sender_info(sender);
-    let online = online_for(server, words);
+pub async fn run(sender: &CommandSender, server: &Server, label: Option<&'static str>, words: &[String]) {
+    let who = sender_info(sender).await;
+    let online = online_for(server, words).await;
     let now = now_ms();
     let effects = state::with(|s| {
         let ctx = Ctx { sender: &who, online: &online, now, label };
@@ -70,7 +75,7 @@ pub fn run(sender: &CommandSender, server: &Server, label: Option<&'static str>,
         sink.send(&state::busy().reply(who.console));
         return;
     };
-    for req in host::apply(server, &sink, effects.0) {
+    for req in host::apply(server, &sink, effects.0).await {
         admin(server, &sink, &who, req);
     }
 }
@@ -178,7 +183,7 @@ pub struct Suggest {
 }
 
 impl CommandSuggestionHandler for Suggest {
-    fn suggest(&self, sender: CommandSender, server: Server, request: SuggestionRequest) -> CommandSuggestions {
+    async fn suggest(&self, sender: CommandSender, server: Server, request: SuggestionRequest) -> CommandSuggestions {
         let input = request.input.clone();
         let line = input.trim_start_matches('/');
         let after = line.split_once(' ').map(|(_, rest)| rest).unwrap_or("");
@@ -188,8 +193,8 @@ impl CommandSuggestionHandler for Suggest {
         }
         let typed = words.last().cloned().unwrap_or_default();
         let start = input.len().saturating_sub(typed.len());
-        let who = sender_info(&sender);
-        let online = host::online(&server, &[]);
+        let who = sender_info(&sender).await;
+        let online = host::online(&server, &[]).await;
         let values = state::with(|s| {
             let ctx = Ctx { sender: &who, online: &online, now: now_ms(), label: self.label };
             commands::complete(&s.engine, &words, &ctx)

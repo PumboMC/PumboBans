@@ -1,5 +1,9 @@
 //! Event handlers: ban check before the player enters the world, mutes in chat
 //! and commands, exemption snapshot on join.
+//!
+//! A handler writes its answer into the event (cancelled, the kick message)
+//! before its first await, so the answer stands whatever runs while it waits;
+//! the effects come after.
 
 use pumbo_bans_core::effects::Audience;
 use pumbo_bans_core::engine::{LoginDecision, Subject};
@@ -9,8 +13,8 @@ use pumbo_common::id::{Uuid, parse_ip};
 use pumbo_common::rich::Text;
 
 use super::host::{
-    self, AsyncPlayerPreLoginEvent, EventData, EventHandler, PlayerChatEvent, PlayerCommandSendEvent, PlayerJoinEvent,
-    Server, component,
+    self, AsyncPlayerPreLoginEvent, EventHandler, EventRef, PlayerChatEvent, PlayerCommandPreprocessEvent,
+    PlayerJoinEvent, Server, component,
 };
 use super::state;
 
@@ -19,11 +23,8 @@ use super::state;
 pub struct PreLogin;
 
 impl EventHandler<AsyncPlayerPreLoginEvent> for PreLogin {
-    fn handle(
-        &self,
-        server: Server,
-        mut e: EventData<AsyncPlayerPreLoginEvent>,
-    ) -> EventData<AsyncPlayerPreLoginEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, AsyncPlayerPreLoginEvent>) {
+        let Ok(e) = event.get() else { return };
         let name = e.player_name.clone();
         let ip = parse_ip(&e.ip_address);
         let now = now_ms();
@@ -45,33 +46,36 @@ impl EventHandler<AsyncPlayerPreLoginEvent> for PreLogin {
                 }
             }),
         };
+        let refuse = |screen: &Text| {
+            let _ = event.update(|e| {
+                e.cancelled = true;
+                e.kick_message = component(screen);
+            });
+        };
         match decision {
             Some(LoginDecision::Deny { screen, punishment }) => {
-                e.cancelled = true;
-                e.kick_message = component(&screen);
+                refuse(&screen);
                 if let Some(p) = punishment {
                     host::info(&format!("PumboBans: {name} refused, banned (#{})", p.id));
                 }
             }
             Some(LoginDecision::Allow { alt_notice: Some(notice) }) => {
-                host::notify(&server, &notice, false, None, Audience::Alts);
+                host::notify(&server, &notice, false, None, Audience::Alts).await;
             }
             Some(LoginDecision::Allow { alt_notice: None }) => {}
-            None => {
-                e.cancelled = true;
-                e.kick_message = component(&state::busy().join);
-            }
+            None => refuse(&state::busy().join),
         }
-        e
     }
 }
 
 pub struct Join;
 
 impl EventHandler<PlayerJoinEvent> for Join {
-    fn handle(&self, _server: Server, e: EventData<PlayerJoinEvent>) -> EventData<PlayerJoinEvent> {
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let Ok(e) = event.get() else { return };
         let player = &e.player;
-        let exempt = host::exemptions(player);
+        // Asked before the state is taken: the answers are awaited.
+        let exempt = host::exemptions(player).await;
         let uuid = host::uuid_of(player);
         let name = player.get_name();
         let locale = Some(player.get_locale());
@@ -79,7 +83,6 @@ impl EventHandler<PlayerJoinEvent> for Join {
         if let Some(Err(err)) = result {
             host::warn(&format!("PumboBans: cannot store exemptions of {name}: {err}"));
         }
-        e
     }
 }
 
@@ -101,25 +104,27 @@ fn muted_line(player: &host::Player) -> Option<Text> {
 pub struct Chat;
 
 impl EventHandler<PlayerChatEvent> for Chat {
-    fn handle(&self, _server: Server, mut e: EventData<PlayerChatEvent>) -> EventData<PlayerChatEvent> {
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerChatEvent>) {
+        let Ok(e) = event.get() else { return };
         if let Some(line) = muted_line(&e.player) {
             // Cancelled chat is neither sent nor written to the server log.
-            e.cancelled = true;
+            let _ = event.update(|e| e.cancelled = true);
             host::send(&e.player, &line);
         }
-        e
     }
 }
 
-pub struct CommandSend;
+/// A command a player typed, before the server runs it (Pumpkin 0.3.0's
+/// `PlayerCommandSendEvent` is the command list sent to the client).
+pub struct PlayerCommand;
 
-impl EventHandler<PlayerCommandSendEvent> for CommandSend {
-    fn handle(&self, _server: Server, mut e: EventData<PlayerCommandSendEvent>) -> EventData<PlayerCommandSendEvent> {
+impl EventHandler<PlayerCommandPreprocessEvent> for PlayerCommand {
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerCommandPreprocessEvent>) {
+        let Ok(e) = event.get() else { return };
         let blocked = state::with(|s| s.engine.cfg.is_blocked_for_muted(&e.command)).unwrap_or(false);
         if blocked && let Some(line) = muted_line(&e.player) {
-            e.cancelled = true;
+            let _ = event.update(|e| e.cancelled = true);
             host::send(&e.player, &line);
         }
-        e
     }
 }
