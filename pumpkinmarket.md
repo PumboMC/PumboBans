@@ -53,13 +53,9 @@ Drop the file into `plugins/` and start the server. PumboBans creates its config
 
 Each Pumpkin release loads only its own file:
 
-- Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60: Market download, or `PumboBans-v<version>-for-Pumpkin-0.2.1-and-0.2.2.wasm` from GitHub
-- Pumpkin 0.2.0+26.3-26.51: `PumboBans-v<version>-for-Pumpkin-0.2.0.wasm` from GitHub
-- Pumpkin 0.1.0-dev+26.2-26.45: `PumboBans-v<version>-for-Pumpkin-0.1.0-dev.wasm` from GitHub
+- Pumpkin 0.3.0+26.4-26.70: Market download, or `PumboBans-v<version>-for-Pumpkin-0.3.0.wasm` from GitHub
 
-The GitHub files are in the [latest release](https://github.com/PumboMC/PumboBans/releases/latest).
-
-When PumboBans detects Pumpkin 0.2.2, its commands stop suggesting player names, because Pumpkin 0.2.2 crashes when a player asks a plugin for completions. Commands work as before. Suggestions come back with a PumboBans update once Pumpkin ships [a fix](https://github.com/Pumpkin-MC/Pumpkin/pull/4149).
+The GitHub files are in the [latest release](https://github.com/PumboMC/PumboBans/releases/latest). Files for Pumpkin 0.2.2, 0.2.1, 0.2.0 and 0.1.0-dev are in PumboBans 0.1.4-beta and earlier.
 
 ## Running a network?
 

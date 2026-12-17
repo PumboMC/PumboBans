@@ -22,11 +22,9 @@ PumboBans is a punishment system for the [Pumpkin](https://github.com/Pumpkin-MC
 
 | File | Pumpkin | Minecraft |
 | --- | --- | --- |
-| `PumboBans-26.3.wasm` | release `0.2.1+26.3-26.51` | 26.3 |
-| `PumboBans-0.2.0.wasm` | release `0.2.0+26.3-26.51` | 26.3 |
-| `PumboBans-26.2.wasm` | release `0.1.0-dev+26.2-26.45` | 26.2 |
+| `PumboBans-26.4.wasm` | release `0.3.0+26.4-26.70` | 26.4 |
 
-Pumpkin checks the plugin API strictly: a file only loads on the server version it was built for.
+Pumpkin checks the plugin API strictly: a file only loads on the server version it was built for. Files for Pumpkin 0.2.x and 0.1.0-dev are in PumboBans 0.1.4-beta and earlier.
 
 ## Installation
 
@@ -38,22 +36,20 @@ Pumpkin checks the plugin API strictly: a file only loads on the server version 
    allowed_permissions = ["fs.read.data", "fs.write.data"]
    ```
 
-   Without this, Pumpkin asks in the console on the first start. On a hosting panel there is no terminal to answer, so Pumpkin refuses the permissions and keeps the refusal in `plugins/permission_cache.json`: the plugin does not load, even after a restart. The override also wins over that cached refusal. Write the names with dots: the colon form from Pumpkin's examples never matches.
+   Without this, Pumpkin asks in the console on the first start. On a hosting panel there is no terminal to answer, so Pumpkin refuses the permissions and the plugin does not load. The override also wins over a refusal kept in `plugins/permission_cache.json`. Write the names with dots.
 3. Start the server. PumboBans writes `plugins/data/pumbobans/config.yml`, `lang/en.yml` and `lang/pl.yml`, and keeps its data in `plugins/data/pumbobans/bans.redb`.
 4. Recommended in `pumpkin.toml`: `allow_chat_reports = false`, so that cancelled chat messages of muted players do not disturb signed chat.
 5. Give your staff permissions (operators get the moderation commands by default, see below).
 6. Optional: `/pumbobans import vanilla` takes over the bans the server already has.
 
-On Pumpkin 0.2.1, 0.2.0 and 0.1.0-dev typing a plugin command in the server console can crash the server; this is a bug in Pumpkin. Until it is fixed, set `use_tty = false` in `[commands]` of `pumpkin.toml`. The console still takes commands, without Tab completion.
-
 ## Building
 
 ```sh
-./build.sh          # dist/PumboBans-26.3.wasm, dist/PumboBans-0.2.0.wasm and dist/PumboBans-26.2.wasm
+./build.sh          # dist/PumboBans-26.4.wasm
 cargo test -p pumbo-bans-core -p pumbo-bans-pumpkin
 ```
 
-Rust comes from `rust-toolchain.toml` at the workspace root: rustup installs that version and the `wasm32-wasip2` target on the first build.
+Rust comes from `rust-toolchain.toml` at the workspace root: rustup installs that version and the `wasm32-wasip3` target on the first build.
 
 ## Commands
 

@@ -11,6 +11,7 @@ All notable changes to PumboBans, one section per release. The format follows [K
 
 ### Changed
 
+- Runs on Pumpkin 0.3.0 (Minecraft 26.4), where the commands complete on Tab again; files for older Pumpkin releases stay in 0.1.4-beta and earlier.
 - New chat look in PumboBans' own colours, the one every Pumbo plugin has: the help is one panel per page, punishments on the first, looking up and administration on the second; every line of a panel starts with the `[PB]` tag, as in PumboPerms, and a reply or staff notification of one line starts with a dot, like a message to a player; a long line goes on under its text. A command word has the colour of its punishment, and a click types the short command (`/ban `).
 - A punishment line for staff has a strip in the colour of the punishment after its dot: `• ▌ Admin banned Steve for 7 days · griefing · #42`. Only lifting is green; a click shows the punishment and the tooltip has its details.
 - A punished player sees short lines that start with a dot in the colour of the punishment (or the server's own `prefix`, empty by default); a warning shows the active warnings as squares up to the next step. The ban screen has the colours of PumboBans.
