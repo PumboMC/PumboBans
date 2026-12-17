@@ -73,7 +73,7 @@ impl Plugin for PumboBans {
         PluginMetadata {
             name: PLUGIN_NAME.into(),
             version: env!("CARGO_PKG_VERSION").into(),
-            authors: vec!["Patryk Skoczylas".into()],
+            authors: vec!["Qhash".into()],
             description: "Bans, mutes, warnings and kicks with history".into(),
             dependencies: vec![],
             permissions: vec![
