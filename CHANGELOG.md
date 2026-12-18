@@ -2,23 +2,21 @@
 
 All notable changes to PumboBans, one section per release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.1.5-beta] - 2026-12-18
 
 ### Added
 
-- `commands.aliases` in the config: the short commands for `/pumbobans` (default `[pb]`), on Pumpkin and on PumboProx.
-- `colors` in the config: PumboBans' colours in chat; the colours of punishments stay.
+- `commands.aliases` in the config: the short commands for `/pumbobans` (default `[pb]`).
+- `colors` in the config: PumboBans' colours in chat. The colours of punishments stay.
 
 ### Changed
 
 - Runs on Pumpkin 0.3.0 (Minecraft 26.4), where the commands complete on Tab again; files for older Pumpkin releases stay in 0.1.4-beta and earlier.
-- New chat look in PumboBans' own colours, the one every Pumbo plugin has: the help is one panel per page, punishments on the first, looking up and administration on the second; every line of a panel starts with the `[PB]` tag, as in PumboPerms, and a reply or staff notification of one line starts with a dot, like a message to a player; a long line goes on under its text. A command word has the colour of its punishment, and a click types the short command (`/ban `).
-- A punishment line for staff has a strip in the colour of the punishment after its dot: `• ▌ Admin banned Steve for 7 days · griefing · #42`. Only lifting is green; a click shows the punishment and the tooltip has its details.
-- A punished player sees short lines that start with a dot in the colour of the punishment (or the server's own `prefix`, empty by default); a warning shows the active warnings as squares up to the next step. The ban screen has the colours of PumboBans.
-- History, active bans and mutes, warnings, staff history and accounts on one address are tables: the strip, number, kind, reason and state stand in columns, a punishment in force is white with its state in its colour, past ones are grey, and a click on a row shows the punishment. The pages are in the bottom bar.
-- `/pb info` shows one punishment as a card with a meter of the time left; the row of the player opens the history and the row of the meter types the command that lifts it.
-- `/checkban` is one panel with a ban, a mute and the warnings, always in this order; the warnings as squares up to the next step and what that step brings.
-- The busy messages come from the message files on Pumpkin too, also in Polish.
+- New chat look in PumboBans' own colours, as in PumboPerms: every line of a panel starts with `[PB]`, and a reply of one line starts with a dot.
+- The help has two pages: punishments, then looking up and administration. Each command has the colour of its punishment, and a click types it.
+- Staff see a punishment as one line with a strip in its colour; a click shows the punishment.
+- History, ban and mute lists, warnings, staff history and `/alts` are tables. `/pb info` is a card with the time left, and `/checkban` is one panel.
+- A punished player sees short lines with a dot in the colour of the punishment. The ban screen has PumboBans' colours.
 
 ## [0.1.4-beta] - 2026-11-11
 
@@ -54,6 +52,7 @@ No changes in PumboBans; released with PumboPerms 0.1.2-beta.
 
 First public beta.
 
+[0.1.5-beta]: https://github.com/PumboMC/PumboBans/compare/v0.1.4-beta...v0.1.5-beta
 [0.1.4-beta]: https://github.com/PumboMC/PumboBans/compare/v0.1.3-beta...v0.1.4-beta
 [0.1.3-beta]: https://github.com/PumboMC/PumboBans/compare/v0.1.2-beta...v0.1.3-beta
 [0.1.2-beta]: https://github.com/PumboMC/PumboBans/compare/v0.1.1-beta...v0.1.2-beta
